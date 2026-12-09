@@ -197,7 +197,7 @@ pripadaju drugim dijelovima sustava i **shop ih ne koristi**; shop ima vlastiti 
 | `GET /api/shop/settings` | anonimno | – | `getSettings` | `ShippingPrice`, `FreeShippingFrom`, `BoxNowPartnerId`, `ClientDiscountPercent`. |
 | `POST /api/shop/promo-codes/check` | anonimno | `shop-promo-check` | `checkPromo` | Provjerava kod (`1304` nevažeći/istekao/potrošen, `1305` ne vrijedi za proizvode) i vraća popust po komadu za svaku varijantu. |
 | `POST /api/shop/checkout` | anonimno (token se koristi ako postoji) | `shop-checkout` | `checkout` | Vidi „Plaćanje” niže. |
-| `GET /api/shop/orders/{id}?sessionId=` | anonimno uz Stripe session id | – | `getOrder` | Narudžba se vraća samo ako `sessionId` odgovara spremljenom. Prije odgovora zove `ShopOrderService.ConfirmAsync` (provjera plaćanja kod Stripea). |
+| `GET /api/shop/orders/{id}?sessionId=` | anonimno uz Stripe session id | – | `getOrder` | Narudžba (`ShopCustomerOrderResponse`, bez internih podataka) se vraća samo ako `sessionId` odgovara spremljenom. Prije odgovora zove `ShopOrderService.ConfirmAsync` (provjera plaćanja kod Stripea). |
 | `GET /api/shop/share/{slug}` | anonimno | – | `shareUrl` (poveznica za dijeljenje) | HTML s Open Graph oznakama, `noindex` i preusmjeravanjem na proizvod u shopu; keš 10 min. |
 | `POST /api/shop/stock-alerts` | anonimno | `shop-promo-check` | `createStockAlert` | Sprema e-mail za varijantu (bez duplikata dok čeka). |
 | `POST /api/shop/contact` | anonimno | `shop-contact` | `sendContact` | Šalje poruku na e-mail obavijesti shopa, `replyTo` = kupac. Ako je skriveno polje `Website` popunjeno, vraća 204 i ništa ne šalje. |
@@ -306,7 +306,7 @@ backend za sve `api/shop/admin/*` endpointe traži iste uloge (`ShopAdmin.Roles`
 | Ruta u adminu | Komponenta | Mogućnosti | API |
 |---|---|---|---|
 | `shop/products` | `ShopProductsComponent` | Proizvodi s varijantama (veličina, boja, zaliha), slug, kategorija, cijena, aktivnost, redoslijed, spol, ključne riječi po grupama, povezani proizvodi (do 12); slike (JPEG/PNG/WebP, do 5 MB), redoslijed i brisanje slika | `GET/POST /products`, `PUT/DELETE /products/{id}`, `POST/PUT /products/{id}/images`, `DELETE /products/{id}/images/{imageId}` |
-| `shop/orders` | `ShopOrdersComponent` | Popis narudžbi; status `Paid` ↔ `Shipped` ili `Cancelled` (otkazivanje plaćene vraća komade na zalihu, novac se vraća ručno u Stripeu); prvo slanje šalje kupcu e-mail | `GET /orders`, `PUT /orders/{id}/status` |
+| `shop/orders` | `ShopOrdersComponent` | Popis narudžbi; status `Paid` ↔ `Shipped` ili `Cancelled` (otkazivanje narudžbe „Za slanje” vraća komade na zalihu, poslane ne; potvrda to i kaže; novac se vraća ručno u Stripeu); prvo slanje šalje kupcu e-mail | `GET /orders`, `PUT /orders/{id}/status` |
 | `shop/stock` | `ShopStockComponent` | Skladište po varijanti: zaliha, prodano u 30 dana, broj čekanja; primka (`Receipt`), otpis (`WriteOff`), inventura (`Correction`); povijest kretanja (zadnjih 200) | `GET /stock`, `POST /stock/{variantId}`, `GET /stock/{variantId}/movements` |
 | `shop/promo-codes` | `ShopPromoCodesComponent` | Kodovi (3–40 znakova, `A-Z0-9_-`), postotak ili iznos, datumi, maksimalan broj korištenja, ograničenje na proizvode, broj korištenja i ukupni popust | `GET/POST /promo-codes`, `PUT/DELETE /promo-codes/{id}` |
 | `shop/stats` | `ShopStatsComponent` | Posjete, pregledi proizvoda, košarica, narudžbe i prihod po danu (1–365 dana, zadano 30); po proizvodu: pregledi, prodano, dodano u košaricu i favorite, spremljeni favoriti, čekanja; lista čekanja | `GET /stats?days=` |
@@ -475,11 +475,13 @@ Chrome ili Chromium (po potrebi varijabla `CHROME_BIN`). Pokrivenost: `ng test -
 
 ## 10. Poznata ograničenja i nalazi
 
-Ništa od ovoga nije ispravljeno; svaka stavka je prijedlog.
+Ispravljeno 2026-12-09: kupac dobiva uži odgovor narudžbe (`ShopCustomerOrderResponse`, bez telefona,
+oznaka prijevare, spora i problema sa zalihom), stranica narudžbe razlikuje narudžbu otkazanu nakon
+plaćanja od neplaćene, administracija kod otkazivanja poslane narudžbe ne tvrdi da se komadi vraćaju na
+zalihu, a primjer broja narudžbe u kontakt obrascu je u pravom obliku. Ostale stavke su prijedlozi.
 
 | # | Što | Gdje | Zašto je važno | Prijedlog |
 |---|---|---|---|---|
-| 1 | Javni odgovor narudžbe sadrži interna polja: `CustomerPhone`, `HasStockIssue`, `HasFraudWarning`, `DisputeStatus`, `DisputedAt`, `RefundedAmount`… | `ShopOrders.ToResponse` koriste i `GET /api/shop/orders/{id}` i `GET /api/shop/my-orders` (API) | Kupac (ili tko ima adresu povratka sa Stripea) vidi oznake prijevare i spora te interne podatke; shop ih ne koristi (`models.ts` → `Order` ih nema) | Uvesti zaseban, uži DTO za kupca; puni `ShopOrderResponse` ostaviti samo za `api/shop/admin/orders` |
 | 2 | Stranice `/favoriti` i `/kontakt` se ne broje | `ShopVisitPaths.Pages` u `ShopVisits.cs` | Shop šalje posjete, API ih tiho odbacuje; statistika u administraciji je nepotpuna | Dodati `/favoriti` i `/kontakt` u `Pages` |
 | 3 | „Javi mi kad stigne” dijeli rate limit s provjerom promo koda | `CreateShopStockAlertEndpoint` koristi `RateLimiting.ShopPromoCheck` | Isti brojač za dvije nepovezane radnje: nakon nekoliko provjera kodova prijava na obavijest vraća 429; shop tada pokazuje samo opću grešku (`ProductComponent.requestAlert` ne razlikuje 429) | Vlastita politika (npr. `shop-stock-alert`) i poruka za 429 u shopu |
 | 4 | Stranica narudžbe, košarica i 404 ne zovu `SeoService` | `OrderComponent`, `CartComponent`, `NotFoundComponent` | Canonical, `og:url` i `description` ostaju od prethodne stranice (npr. canonical proizvoda na stranici narudžbe) | Zvati `seo.set(...)` u tim komponentama; za privatne stranice dodati `<meta name="robots" content="noindex">` |

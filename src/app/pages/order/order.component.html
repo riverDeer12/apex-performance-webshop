@@ -16,9 +16,17 @@
       }
       @case ('Cancelled') {
         <div class="center">
-          <h1>Narudžba nije plaćena</h1>
-          <p class="muted">Plaćanje je isteklo ili je otkazano. Proizvodi su i dalje u košarici.</p>
-          <a routerLink="/kosarica" class="button">Natrag u košaricu</a>
+          @if (order.paidAt) {
+            <!-- Cancelled by the shop after the payment, not an expired payment. -->
+            <h1>Narudžba {{ order.number }} je otkazana</h1>
+            <p class="muted">Narudžbu smo otkazali nakon plaćanja. Novac vraćamo na karticu kojom ste platili;
+              za sva pitanja javite nam se.</p>
+            <a [routerLink]="['/kontakt']" [queryParams]="{ narudzba: order.number }" class="button secondary">Kontakt</a>
+          } @else {
+            <h1>Narudžba nije plaćena</h1>
+            <p class="muted">Plaćanje je isteklo ili je otkazano. Proizvodi su i dalje u košarici.</p>
+            <a routerLink="/kosarica" class="button">Natrag u košaricu</a>
+          }
         </div>
       }
       @case ('Refunded') {

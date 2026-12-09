@@ -382,6 +382,7 @@ Stripea; potvrda narudžbe stiže i e-mailom.
 | **Plaćanje još nije potvrđeno** | Potvrda nije stigla na vrijeme. Ako ste platili, potvrda stiže e-mailom za nekoliko minuta; gumb **Natrag u košaricu**. |
 | **Hvala na narudžbi!** | Narudžba je plaćena. Prikazani su broj narudžbe, e-mail za račun, odabrani paketomat, proizvodi, popust, dostava i **Ukupno**. Košarica se prazni. |
 | **Narudžba nije plaćena** | Plaćanje je isteklo ili je otkazano; proizvodi su i dalje u košarici. |
+| **Narudžba … je otkazana** (nakon plaćanja) | Trgovina je otkazala plaćenu narudžbu; novac se vraća na karticu. Gumb **Kontakt** otvara obrazac s upisanim brojem narudžbe. |
 | **Narudžba … je otkazana** | Novac je vraćen na karticu (banci obično treba 5–10 dana). |
 | **Narudžba nije pronađena** | Poveznica nije ispravna; potvrda je, ako ste platili, stigla e-mailom. |
 
@@ -539,7 +540,8 @@ Ako ste pogriješili, u detaljima kliknite **Još nije poslano** – narudžba s
 1. Otvorite detalje plaćene ili poslane narudžbe.
 2. Kliknite **Otkaži narudžbu** i potvrdite s **Da**.
 3. Status postaje **Otkazano**. Kod narudžbe sa statusom **Za slanje** komadi se vraćaju na zalihu (u
-   Skladištu kao „Povrat“).
+   Skladištu kao „Povrat“). Kod **poslane** narudžbe ne vraćaju se (paket je otišao) – potvrda to i
+   napiše; komade koje kupac vrati upišite u zalihu ručno.
 4. **Novac vratite kupcu ručno u Stripeu** – otkazivanje u administraciji ne vraća novac.
 
 **Povrat novca**
