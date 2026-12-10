@@ -478,25 +478,23 @@ Chrome ili Chromium (po potrebi varijabla `CHROME_BIN`). Pokrivenost: `ng test -
 Ispravljeno 2026-12-09: kupac dobiva uži odgovor narudžbe (`ShopCustomerOrderResponse`, bez telefona,
 oznaka prijevare, spora i problema sa zalihom), stranica narudžbe razlikuje narudžbu otkazanu nakon
 plaćanja od neplaćene, administracija kod otkazivanja poslane narudžbe ne tvrdi da se komadi vraćaju na
-zalihu, a primjer broja narudžbe u kontakt obrascu je u pravom obliku. Ostale stavke su prijedlozi.
+zalihu, a primjer broja narudžbe u kontakt obrascu je u pravom obliku.
+
+Ispravljeno 2026-12-10: posjete `/favoriti` i `/kontakt` se broje; „Javi mi kad stigne” ima vlastiti
+rate limit (`shop-stock-alerts`) i poruku za 429; košarica, narudžba i 404 postavljaju SEO podatke;
+privatne stranice (košarica, narudžba, prijava, moje narudžbe, favoriti, 404) imaju `noindex`, a
+produkcijski `robots.txt` ih isključuje; korekcija zalihe vraća broj kupaca koji čekaju; bez BoxNow
+partner ID-a košarica jasno kaže da dostava nije dostupna i ne dopušta plaćanje; provjera promo koda gleda
+samo proizvode u prodaji; API traži poruku kontakta od barem 5 znakova; tekst privatnosti navodi sve
+spremljene podatke i kontakt obrazac; `CLAUDE.md` ispravno opisuje gdje su ključevi za plaćanje; poruke
+grešaka i uspjeha imaju `role="alert"`/`role="status"`; `/moje-narudzbe` štiti `loggedInGuard`;
+besplatna dostava piše se „Besplatno” / „Besplatna dostava”, ne „0,00 €”. Preostale stavke su prijedlozi.
 
 | # | Što | Gdje | Zašto je važno | Prijedlog |
 |---|---|---|---|---|
-| 2 | Stranice `/favoriti` i `/kontakt` se ne broje | `ShopVisitPaths.Pages` u `ShopVisits.cs` | Shop šalje posjete, API ih tiho odbacuje; statistika u administraciji je nepotpuna | Dodati `/favoriti` i `/kontakt` u `Pages` |
-| 3 | „Javi mi kad stigne” dijeli rate limit s provjerom promo koda | `CreateShopStockAlertEndpoint` koristi `RateLimiting.ShopPromoCheck` | Isti brojač za dvije nepovezane radnje: nakon nekoliko provjera kodova prijava na obavijest vraća 429; shop tada pokazuje samo opću grešku (`ProductComponent.requestAlert` ne razlikuje 429) | Vlastita politika (npr. `shop-stock-alert`) i poruka za 429 u shopu |
-| 4 | Stranica narudžbe, košarica i 404 ne zovu `SeoService` | `OrderComponent`, `CartComponent`, `NotFoundComponent` | Canonical, `og:url` i `description` ostaju od prethodne stranice (npr. canonical proizvoda na stranici narudžbe) | Zvati `seo.set(...)` u tim komponentama; za privatne stranice dodati `<meta name="robots" content="noindex">` |
-| 5 | Privatne stranice nisu isključene iz indeksiranja u produkciji | `deploy/production/robots.txt` (`Allow: /`), nema `noindex` na `/narudzba`, `/moje-narudzbe`, `/prijava`, `/kosarica` | Tražilice mogu indeksirati prazne ili privatne stranice | `Disallow` za te putanje u `robots.txt` ili meta `noindex` preko `SeoService` |
 | 6 | Testovi se ne pokreću u CI-ju | `deploy-test.yml`, `deploy-production.yml` | Spec datoteke koje se dodaju ne štite deploy | Dodati korak `npm run test:ci` prije builda (runner treba Chrome) |
-| 8 | Nakon korekcije zalihe nestaje broj čekanja | `AdjustShopStockEndpoint` vraća `ShopStockRowResponse` bez `WaitingAlerts` (zadano 0); `ShopStockComponent` zamjenjuje redak odgovorom | Admin do osvježavanja ne vidi da kupci čekaju tu varijantu | Izračunati `WaitingAlerts` i u odgovoru `POST /stock/{variantId}` |
 | 9 | Zaliha se ne rezervira između checkouta i plaćanja | `ShopCheckoutEndpoint` provjerava zalihu, `ShopOrderService.ConfirmAsync` je smanjuje | Dvije istovremene kupnje zadnjeg komada obje prolaze; druga dobiva `HasStockIssue` i ručno rješavanje | Prihvatljivo uz male količine; inače rezervacija pri checkoutu i oslobađanje pri isteku sesije |
-| 10 | BoxNow karta bez provjere `partnerId` | `CartComponent.loadMap` (`Number(settings.boxNowPartnerId)`); u produkciji API vraća `null` dok `BoxNow:ApexPerformance:PartnerId` nije postavljen | Widget dobiva `0` i karta ne radi, a kupac ne može odabrati paketomat ni platiti, bez jasne poruke | Ako je `boxNowPartnerId` prazan, prikazati poruku „dostava trenutačno nije dostupna” (uz stavku 2 kontrolne liste) |
-| 11 | Provjera promo koda ne filtrira obrisane varijante i neaktivne proizvode | `CheckShopPromoCodeEndpoint` (upit nad `ShopProductVariants` bez `IsDeleted`/`IsActive`) | Popust se može prikazati za proizvod koji se ne može kupiti; checkout ga ipak odbija (404) | Isti filter kao u checkoutu |
-| 12 | Neusklađena validacija kontakt obrasca | Shop traži poruku od barem 5 znakova; `ShopContactValidator` samo `NotEmpty` | Izravni poziv API-ja prolazi s porukom od 1 znaka | Dodati `MinimumLength(5)` na API ili ukloniti pravilo u shopu |
-| 13 | Tekst privatnosti ne navodi sve spremljene podatke | `legal.component.html` (odjeljak „Kolačići i podaci u pregledniku”) | Nisu spomenuti `apex-shop-filters-hidden` i `sessionStorage` ključ `apex-splash` | Dopuniti tekst (prije pravne provjere, stavka 3 liste) |
-| 14 | Zastarjela napomena o plaćanju u `CLAUDE.md` | „Payments (once added): … Keys go into the GitHub Environment secrets” | Plaćanje već postoji, a Stripe ključevi su na API-ju (`Stripe:ApexPerformance:*`), ne u GitHub okruženju shopa; shop nema ključeve | Ažurirati odjeljak „Known gotchas” |
 | 15 | Dupla logika spremanja liste u preglednik | `browser-list.ts` (`storedIds`) koristi samo `RecentlyViewedService`; `FavoritesService.storedFavorites` ponavlja isti obrazac | Dva mjesta za isto ponašanje (try/catch, `effect`) | Poopćiti `storedIds` na generički tip s funkcijom čitanja i koristiti ga u oba servisa |
 | 16 | Nekorištena polja modela | `models.ts`: `PromoCheck.discountType`, `discountValue`; `Order.customerName`, `shippedAt` | Model obećava podatke koje nijedna stranica ne koristi | Ukloniti ili iskoristiti (npr. datum slanja u „Moje narudžbe”) |
-| 17 | Nema najava za čitače ekrana | Poruke grešaka i uspjeha u `CartComponent`, `ContactComponent`, `ProductComponent`, `LoginComponent` nemaju `aria-live`/`role="status"` | Korisnik čitača ekrana ne čuje „Poruka je poslana” ili grešku promo koda | Omotati poruke u `role="status"` / `role="alert"` |
 | 18 | `og:image` vodi na domenu aplikacije | `index.html` (`https://apex-performance.fit/assets/...`) | Shop ovisi o datoteci drugog sitea; i test shop pokazuje produkcijsku sliku | Staviti sliku u `public/` i koristiti apsolutnu adresu shopa |
-| 19 | `/moje-narudzbe` štiti provjera u konstruktoru | `MyOrdersComponent` | Radi, ali nije konzistentno s Angular obrascem; istekli token otkriva se tek na 401 | Funkcijski `canActivate` guard koji koristi `AccountService.isLoggedIn` |
 | 20 | Datum ažuriranja pravnih tekstova je zakucan | `LegalComponent.updated = '29. 10. 2026.'` | Lako se zaboravi promijeniti uz izmjenu teksta | Držati datum uz tekst po stranici ili ga ažurirati u istom commitu s tekstom |

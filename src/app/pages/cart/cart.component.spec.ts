@@ -19,7 +19,8 @@ describe('CartComponent', () => {
   const tee = product({ id: 'tee', price: 25 }, [{ id: 'v-tee' }]);
   const socks = product({ id: 'socks', price: 8 }, [{ id: 'v-socks' }]);
 
-  function open(items: { variantId: string; price: number; quantity: number }[], products = [tee, socks]) {
+  function open(items: { variantId: string; price: number; quantity: number }[], products = [tee, socks],
+                shopSettings: typeof settings = settings) {
     localStorage.setItem('apex-shop-cart', JSON.stringify(items.map((x) => ({
       ...x, slug: x.variantId, name: x.variantId, variantName: 'M', imageId: null,
     }))));
@@ -30,7 +31,7 @@ describe('CartComponent', () => {
     component = fixture.componentInstance;
     cart = TestBed.inject(CartService);
 
-    http.expectOne(`${url}/settings`).flush(settings);
+    http.expectOne(`${url}/settings`).flush(shopSettings);
     http.expectOne(`${url}/products`).flush(products);
   }
 
@@ -163,5 +164,20 @@ describe('CartComponent', () => {
 
     expect(cart.promoCode()).toBeNull();
     expect(component.error()).toContain('Promo kod više ne vrijedi');
+  });
+
+  it('does not let anyone pay while the shop has no BoxNow partner id', () => {
+    open([{ variantId: 'v-tee', price: 25, quantity: 1 }], [tee, socks], { ...settings, boxNowPartnerId: null as any });
+    component.accepted.set(true);
+    fixture.detectChanges();
+
+    expect(component.deliveryUnavailable()).toBeTrue();
+    expect(component.canPay()).toBeFalse();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Dostava trenutno nije dostupna');
+  });
+
+  it('marks the cart as not for search engines', () => {
+    open([{ variantId: 'v-tee', price: 25, quantity: 1 }]);
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
   });
 });

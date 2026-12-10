@@ -5,6 +5,7 @@ import { ShopApiService } from '../../core/shop-api.service';
 import { CartService, MaxQuantity } from '../../core/cart.service';
 import { CartItem, PromoCheck, ShopSettings, clientUnitDiscount, formatPrice } from '../../core/models';
 import { AccountService } from '../../core/account.service';
+import { SeoService } from '../../core/seo.service';
 
 const BoxNowScript = 'https://widget-cdn.boxnow.hr/map-widget/client/v5.js';
 
@@ -65,7 +66,8 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
   private mapLoaded = false;
 
   constructor(public api: ShopApiService, public cart: CartService, public account: AccountService,
-              private zone: NgZone) {
+              private zone: NgZone, seo: SeoService) {
+    seo.set({ title: 'Košarica', path: '/kosarica', noindex: true });
     api.getSettings().subscribe({ next: (settings) => this.settings.set(settings) });
     this.choosingLocker.set(!cart.locker());
     this.checkProducts();
@@ -154,7 +156,8 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
 
   // The map is loaded once its element is on the page.
   ngAfterViewChecked(): void {
-    if (this.choosingLocker() && !this.mapLoaded && document.getElementById('boxnowmap') && this.settings()) {
+    if (this.choosingLocker() && !this.mapLoaded && document.getElementById('boxnowmap') && this.settings() &&
+      !this.deliveryUnavailable()) {
       this.loadMap();
     }
   }
@@ -168,9 +171,15 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
     this.choosingLocker.set(true);
   }
 
+  // Without the shop's BoxNow partner id the locker map can't work, so nobody can order.
+  readonly deliveryUnavailable = computed(() => {
+    const settings = this.settings();
+    return !!settings && !(Number(settings.boxNowPartnerId) > 0);
+  });
+
   canPay = () =>
     this.cart.items().length > 0 && !!this.cart.locker() && this.unavailable().size === 0 && this.accepted() &&
-    !this.paying();
+    !this.paying() && !this.deliveryUnavailable();
 
   pay(): void {
     const locker = this.cart.locker();

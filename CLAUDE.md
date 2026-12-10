@@ -69,6 +69,7 @@ Never push straight to `production` without going through `test` first:
   is deleted on the next deploy — anything IIS needs belongs in `deploy/<env>/`.
 - The test shop must never be indexed: `deploy/test/` has `robots.txt` with `Disallow: /` and the
   `X-Robots-Tag: noindex` header; keep both. The page also shows a "TEST" banner (`environment.isTest`).
-- Payments (once added): test uses the payment provider's test keys, production the live keys. Keys go into
-  the GitHub Environment secrets of `test` / `production`, never into tracked files.
+- Payments (Stripe) and BoxNow run on the API: test uses Stripe's test keys, production the live keys, set on the
+  API servers (`Stripe:ApexPerformance:*`, `BoxNow:ApexPerformance:*`), never in tracked files. The shop itself
+  has no secrets.
 - `dist/`, `.angular/` and `node_modules/` are build output and are git-ignored — don't commit them.

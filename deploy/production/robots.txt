@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /kosarica
+Disallow: /narudzba/
+Disallow: /prijava
+Disallow: /moje-narudzbe
+Disallow: /favoriti
 
 Sitemap: https://apex-performance.fit/api/shop/sitemap.xml

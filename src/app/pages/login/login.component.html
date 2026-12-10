@@ -16,7 +16,7 @@
            (input)="password.set($any($event.target).value)" required>
 
     @if (error()) {
-      <p class="notice error">{{ error() }}</p>
+      <p class="notice error" role="alert">{{ error() }}</p>
     }
 
     <button type="submit" class="button wide" [disabled]="!username().trim() || !password() || loading()">

@@ -58,7 +58,7 @@ export class FavoritesComponent {
   });
 
   constructor(api: ShopApiService, private favoritesService: FavoritesService, seo: SeoService) {
-    seo.set({ title: 'Favoriti', path: '/favoriti' });
+    seo.set({ title: 'Favoriti', path: '/favoriti', noindex: true });
     api.getProducts().subscribe({ next: (products) => this.products.set(products), error: () => this.products.set([]) });
   }
 }

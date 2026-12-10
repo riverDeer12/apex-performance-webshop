@@ -7,7 +7,11 @@
         <strong>Dostava u BoxNow paketomat</strong>
         <span>
           @if (settings(); as settings) {
-            {{ formatPrice(settings.shippingPrice) }}, besplatna od {{ formatPrice(settings.freeShippingFrom) }}
+            @if (settings.freeShippingFrom > 0) {
+              {{ formatPrice(settings.shippingPrice) }}, besplatna od {{ formatPrice(settings.freeShippingFrom) }}
+            } @else {
+              Besplatna dostava
+            }
           } @else {
             Diljem Hrvatske
           }

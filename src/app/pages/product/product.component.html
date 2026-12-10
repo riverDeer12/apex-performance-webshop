@@ -89,7 +89,7 @@
           @if (!variant.inStock) {
             <div class="alert-box" id="javi-mi">
               @if (alertState() === 'sent') {
-                <p class="alert-done"><span class="bell" aria-hidden="true">✓</span>
+                <p class="alert-done" role="status"><span class="bell" aria-hidden="true">✓</span>
                   <span><strong>Javit ćemo vam!</strong> Kad {{ variantName(variant) || 'proizvod' }} bude ponovno na zalihi,
                   stiže jedan e-mail na {{ alertEmail() }}.</span></p>
               } @else {
@@ -109,7 +109,9 @@
                     </div>
                   }
                   @if (alertState() === 'error') {
-                    <p class="error-text">Provjerite e-mail adresu i pokušajte ponovno.</p>
+                    <p class="error-text" role="alert">Provjerite e-mail adresu i pokušajte ponovno.</p>
+                  } @else if (alertState() === 'limit') {
+                    <p class="error-text" role="alert">Previše pokušaja. Pokušajte ponovno za nekoliko minuta.</p>
                   }
                   <p class="muted small">Adresu koristimo samo za tu jednu poruku. <a routerLink="/privatnost">Privatnost</a></p>
                 </form>

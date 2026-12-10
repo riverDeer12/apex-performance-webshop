@@ -67,4 +67,10 @@ describe('OrderComponent', () => {
   it('says the money was returned for a refunded order', () => {
     expect(show({ status: 'Refunded' }).textContent).toContain('Novac je vraćen');
   });
+
+  it('shows free shipping as free, not as 0,00 €', () => {
+    const page = show({ status: 'Paid', shippingPrice: 0, total: 25 });
+    const shipping = [...page.querySelectorAll('tr.sum')].find((x) => x.textContent?.includes('Dostava'));
+    expect(shipping?.textContent).toContain('Besplatno');
+  });
 });

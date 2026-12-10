@@ -2,6 +2,7 @@ import { Component, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ShopApiService } from '../../core/shop-api.service';
 import { CartService } from '../../core/cart.service';
+import { SeoService } from '../../core/seo.service';
 import { Order, discountLabel, formatPrice } from '../../core/models';
 
 // Stripe can take a moment to mark the payment done.
@@ -29,7 +30,9 @@ export class OrderComponent implements OnDestroy {
   private retries = 0;
   private timer?: ReturnType<typeof setTimeout>;
 
-  constructor(route: ActivatedRoute, private api: ShopApiService, private cart: CartService) {
+  constructor(route: ActivatedRoute, private api: ShopApiService, private cart: CartService, seo: SeoService) {
+    // One canonical address for all orders, never indexed.
+    seo.set({ title: 'Narudžba', path: '/narudzba', noindex: true });
     const id = route.snapshot.paramMap.get('id') ?? '';
     const sessionId = route.snapshot.queryParamMap.get('session_id') ?? '';
 

@@ -7,7 +7,7 @@
 
   <div class="card-surface box">
     @if (state() === 'sent') {
-      <div class="sent">
+      <div class="sent" role="status">
         <span class="check" aria-hidden="true">✓</span>
         <h2>Poruka je poslana</h2>
         <p class="muted">Odgovorit ćemo vam na {{ email() }}, obično unutar jednog radnog dana.</p>
@@ -47,9 +47,9 @@
         </label>
 
         @if (state() === 'error') {
-          <p class="error-text">Poruka nije poslana. Provjerite podatke i pokušajte ponovno.</p>
+          <p class="error-text" role="alert">Poruka nije poslana. Provjerite podatke i pokušajte ponovno.</p>
         } @else if (state() === 'limit') {
-          <p class="error-text">Poslano je previše poruka. Pokušajte ponovno za sat vremena.</p>
+          <p class="error-text" role="alert">Poslano je previše poruka. Pokušajte ponovno za sat vremena.</p>
         }
 
         <button type="submit" class="button wide" [disabled]="!valid() || state() === 'sending'">

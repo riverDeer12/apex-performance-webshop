@@ -60,7 +60,10 @@
               </div>
             }
           }
-          @if (choosingLocker()) {
+          @if (deliveryUnavailable()) {
+            <p class="notice error" role="alert">Dostava trenutno nije dostupna pa narudžbu nije moguće dovršiti.
+              Pokušajte kasnije ili nam se <a routerLink="/kontakt">javite</a>.</p>
+          } @else if (choosingLocker()) {
             <p class="muted">Odaberite paketomat na karti. Kad paket stigne, BoxNow vam šalje kod za otvaranje.</p>
             <div id="boxnowmap" class="map"></div>
           }
@@ -107,12 +110,12 @@
               Primijeni</button>
           </form>
           @if (promoError()) {
-            <p class="promo-error">{{ promoError() }}</p>
+            <p class="promo-error" role="alert">{{ promoError() }}</p>
           }
         }
 
         @if (error()) {
-          <p class="notice error">{{ error() }}</p>
+          <p class="notice error" role="alert">{{ error() }}</p>
         }
         @if (!cart.locker()) {
           <p class="muted hint">Za plaćanje odaberite paketomat.</p>

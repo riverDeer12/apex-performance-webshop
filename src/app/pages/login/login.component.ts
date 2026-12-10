@@ -24,7 +24,7 @@ export class LoginComponent {
 
   constructor(private account: AccountService, private router: Router, private route: ActivatedRoute,
               api: ShopApiService, seo: SeoService) {
-    seo.set({ title: 'Prijava', path: '/prijava' });
+    seo.set({ title: 'Prijava', path: '/prijava', noindex: true });
     api.getSettings().subscribe({ next: (settings) => this.clientDiscount.set(settings.clientDiscountPercent) });
   }
 

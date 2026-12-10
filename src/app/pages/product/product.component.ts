@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, HostListener, computed, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ShopApiService } from '../../core/shop-api.service';
@@ -86,7 +87,7 @@ export class ProductComponent {
   // Logged in members are told at their account's email, unless they choose another one.
   readonly otherEmail = signal(false);
   readonly soldOut = computed(() => !!this.product() && this.product()!.variants.every((x) => !x.inStock));
-  readonly alertState = signal<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  readonly alertState = signal<'idle' | 'sending' | 'sent' | 'error' | 'limit'>('idle');
   readonly shareMessage = signal<string | null>(null);
 
   readonly formatPrice = formatPrice;
@@ -197,7 +198,7 @@ export class ProductComponent {
     this.alertState.set('sending');
     this.api.createStockAlert(variant.id, email).subscribe({
       next: () => this.alertState.set('sent'),
-      error: () => this.alertState.set('error'),
+      error: (error: HttpErrorResponse) => this.alertState.set(error.status === 429 ? 'limit' : 'error'),
     });
   }
 

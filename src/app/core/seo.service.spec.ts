@@ -44,4 +44,14 @@ describe('SeoService', () => {
     seo.set({ path: '/c' });
     expect(document.getElementById('page-json-ld')).toBeNull();
   });
+
+  it('keeps private pages out of search engines and lets the next page in again', () => {
+    const robots = () => TestBed.inject(Meta).getTag('name="robots"')?.content ?? null;
+
+    seo.set({ title: 'Košarica', path: '/kosarica', noindex: true });
+    expect(robots()).toBe('noindex, nofollow');
+
+    seo.set({ path: '/' });
+    expect(robots()).toBeNull();
+  });
 });

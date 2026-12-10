@@ -32,13 +32,9 @@ export class MyOrdersComponent {
   readonly statusText = (status: OrderStatus) => StatusTexts[status];
 
   constructor(public account: AccountService, private router: Router, api: ShopApiService, seo: SeoService) {
-    seo.set({ title: 'Moje narudžbe', path: '/moje-narudzbe' });
+    seo.set({ title: 'Moje narudžbe', path: '/moje-narudzbe', noindex: true });
 
-    if (!account.isLoggedIn()) {
-      router.navigate(['/prijava'], { queryParams: { povratak: '/moje-narudzbe' } });
-      return;
-    }
-
+    // Only logged in members get here (loggedInGuard in app.routes.ts).
     api.getMyOrders().subscribe({
       next: (orders) => this.orders.set(orders),
       error: () => this.failed.set(true),

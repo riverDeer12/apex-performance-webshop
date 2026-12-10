@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { SeoService } from '../../core/seo.service';
 
 @Component({
   selector: 'app-not-found',
@@ -13,4 +14,8 @@ import { RouterLink } from '@angular/router';
   `,
   styles: `.page { padding: 64px 16px; text-align: center; } h1 { font-size: 22px; margin-bottom: 12px; }`
 })
-export class NotFoundComponent {}
+export class NotFoundComponent {
+  constructor(seo: SeoService, router: Router) {
+    seo.set({ title: 'Stranica nije pronađena', path: router.url.split(/[?#]/)[0], noindex: true });
+  }
+}

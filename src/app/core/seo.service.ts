@@ -13,7 +13,8 @@ const DefaultDescription = "Odjeća i oprema studija Apex Performance. Dostava u
 export class SeoService {
     constructor(private title: Title, private meta: Meta, @Inject(DOCUMENT) private document: Document) {}
 
-    set(page: { title?: string; description?: string; path: string; jsonLd?: object | null }): void {
+    // noindex: private or empty pages (cart, order, login, my orders, favorites, not found).
+    set(page: { title?: string; description?: string; path: string; jsonLd?: object | null; noindex?: boolean }): void {
         const title = page.title ? `${page.title} · Apex Performance Shop` : "Apex Performance Shop";
         const description = page.description ?? DefaultDescription;
         const url = environment.siteUrl + page.path;
@@ -31,6 +32,9 @@ export class SeoService {
             this.document.head.appendChild(canonical);
         }
         canonical.href = url;
+
+        if (page.noindex) this.meta.updateTag({ name: "robots", content: "noindex, nofollow" });
+        else this.meta.removeTag('name="robots"');
 
         this.document.getElementById("page-json-ld")?.remove();
 
