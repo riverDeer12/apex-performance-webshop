@@ -355,7 +355,10 @@ Napomene:
   prihvaćeni.
 - Prodavatelj ne vidi i ne sprema podatke o kartici. Telefon je potreban jer BoxNow na njega šalje kod.
 - Stranica za plaćanje vrijedi otprilike sat vremena; neplaćena narudžba nakon toga se otkazuje.
-- Ako na Stripeovoj stranici odustanete, vraćate se u košaricu i proizvodi su i dalje u njoj.
+- Dok plaćate, komadi iz vaše košarice su **rezervirani za vas**: drugi kupci ih tada vide kao rasprodane i
+  ne mogu ih kupiti. Rezervacija prestaje kad platite, odustanete ili stranica za plaćanje istekne.
+- Ako na Stripeovoj stranici odustanete, vraćate se u košaricu, proizvodi su i dalje u njoj, a rezervacija
+  se odmah poništava (možete ponovno pokrenuti plaćanje).
 - Potvrda narudžbe („Narudžba … je zaprimljena“) i fiskalizirani račun stižu na e-mail upisan pri plaćanju.
 - Cijene su konačne; prodavatelj nije u sustavu PDV-a.
 
@@ -646,8 +649,9 @@ Napomene:
 
 Na vrhu su tri pokazatelja: **Komada na zalihi**, **Vrijednost zalihe (prodajne cijene)** i **Niska zaliha
 (3 ili manje)**. Tablica ima jedan redak po veličini/boji: **Proizvod** (skriveni proizvodi označeni
-**Skriven**), **Veličina / boja**, **Zaliha** (crveno 0, narančasto do 3), **Prodano (30 dana)** (uz zvonce
-broj kupaca koji **čeka**), **Vrijednost** te gumbi. Potvrdni okvir **Samo niska zaliha** suzuje popis.
+**Skriven**), **Veličina / boja**, **Zaliha** (crveno 0, narančasto do 3; ispod, sa satom, broj komada
+**u plaćanju** – rezervirani za kupce koji upravo plaćaju, shop ih ne nudi drugima), **Prodano (30 dana)**
+(uz zvonce broj kupaca koji **čeka**), **Vrijednost** te gumbi. Potvrdni okvir **Samo niska zaliha** suzuje popis.
 
 **Primka (roba je stigla)**
 

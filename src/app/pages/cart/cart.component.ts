@@ -1,5 +1,5 @@
 import { AfterViewChecked, Component, NgZone, OnDestroy, computed, effect, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ShopApiService } from '../../core/shop-api.service';
 import { CartService, MaxQuantity } from '../../core/cart.service';
@@ -66,11 +66,23 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
   private mapLoaded = false;
 
   constructor(public api: ShopApiService, public cart: CartService, public account: AccountService,
-              private zone: NgZone, seo: SeoService) {
+              private zone: NgZone, seo: SeoService, route: ActivatedRoute, router: Router) {
     seo.set({ title: 'Košarica', path: '/kosarica', noindex: true });
     api.getSettings().subscribe({ next: (settings) => this.settings.set(settings) });
     this.choosingLocker.set(!cart.locker());
-    this.checkProducts();
+
+    // Stripe sends a customer who didn't pay back here with ?odustao=<order>: the pieces the
+    // checkout held are given back first, so the stock shown (and a new checkout) counts them.
+    const abandoned = route.snapshot.queryParamMap.get('odustao');
+    if (abandoned) {
+      router.navigate([], { queryParams: {}, replaceUrl: true });
+      api.abandonCheckout(abandoned).subscribe({
+        next: () => this.refreshAfterAbandon(),
+        error: () => this.refreshAfterAbandon(),
+      });
+    } else {
+      this.checkProducts();
+    }
 
     effect(() => {
       this.variantKey();
@@ -211,6 +223,11 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
         }
       },
     });
+  }
+
+  private refreshAfterAbandon(): void {
+    this.api.refreshProducts();
+    this.checkProducts();
   }
 
   private checkProducts(): void {

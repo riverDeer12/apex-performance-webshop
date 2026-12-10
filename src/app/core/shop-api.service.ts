@@ -43,6 +43,9 @@ export class ShopApiService {
             promoCode,
         });
 
+    // Back from Stripe without paying: the checkout is closed and its pieces are free again.
+    abandonCheckout = (orderId: string) => this.http.post(this.url + "/orders/" + encodeURIComponent(orderId) + "/abandon", {});
+
     getOrder = (id: string, sessionId: string) =>
         this.http.get<Order>(this.url + "/orders/" + id, { params: { sessionId } });
 

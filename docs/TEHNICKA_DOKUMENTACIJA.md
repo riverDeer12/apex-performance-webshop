@@ -198,6 +198,7 @@ pripadaju drugim dijelovima sustava i **shop ih ne koristi**; shop ima vlastiti 
 | `POST /api/shop/promo-codes/check` | anonimno | `shop-promo-check` | `checkPromo` | Provjerava kod (`1304` nevažeći/istekao/potrošen, `1305` ne vrijedi za proizvode) i vraća popust po komadu za svaku varijantu. |
 | `POST /api/shop/checkout` | anonimno (token se koristi ako postoji) | `shop-checkout` | `checkout` | Vidi „Plaćanje” niže. |
 | `GET /api/shop/orders/{id}?sessionId=` | anonimno uz Stripe session id | – | `getOrder` | Narudžba (`ShopCustomerOrderResponse`, bez internih podataka) se vraća samo ako `sessionId` odgovara spremljenom. Prije odgovora zove `ShopOrderService.ConfirmAsync` (provjera plaćanja kod Stripea). |
+| `POST /api/shop/orders/{id}/abandon` | anonimno (id narudžbe) | `shop-checkout` | `abandonCheckout` | Kupac se vratio sa Stripea bez plaćanja: zatvara Stripe sesiju i otkazuje narudžbu (ili je potvrđuje ako je u međuvremenu plaćena), pa se rezervirani komadi odmah oslobađaju. |
 | `GET /api/shop/share/{slug}` | anonimno | – | `shareUrl` (poveznica za dijeljenje) | HTML s Open Graph oznakama, `noindex` i preusmjeravanjem na proizvod u shopu; keš 10 min. |
 | `POST /api/shop/stock-alerts` | anonimno | `shop-promo-check` | `createStockAlert` | Sprema e-mail za varijantu (bez duplikata dok čeka). |
 | `POST /api/shop/contact` | anonimno | `shop-contact` | `sendContact` | Šalje poruku na e-mail obavijesti shopa, `replyTo` = kupac. Ako je skriveno polje `Website` popunjeno, vraća 204 i ništa ne šalje. |
@@ -239,7 +240,7 @@ zahtjev dobiva 429, zaglavlje `Retry-After` i grešku `1500`.
    - dostava se računa na iznos nakon popusta (`ShopSettings.ShippingFor`);
    - sprema narudžbu `Pending` s brojem `AP-yyMMdd-NNNN` i `CustomerUserId` ako je korisnik prijavljen;
    - otvara Stripe Checkout sesiju (`locale: hr`, EUR, stavke s cijenom nakon popusta, dostava „BoxNow paketomat”, obavezna adresa za naplatu, telefon, `CustomerCreation = always`, istek 1 h, metapodaci narudžbe i paketomata);
-   - `SuccessUrl` = `{Shop:Url}/narudzba/{id}?session_id={CHECKOUT_SESSION_ID}`, `CancelUrl` = `{Shop:Url}/kosarica`.
+   - `SuccessUrl` = `{Shop:Url}/narudzba/{id}?session_id={CHECKOUT_SESSION_ID}`, `CancelUrl` = `{Shop:Url}/kosarica?odustao={id}` (košarica tada oslobađa rezervaciju).
 3. Shop preusmjerava preglednik na `checkoutUrl`.
 4. Potvrda plaćanja ide kroz `ShopOrderService.ConfirmAsync`, koji pitaju tri izvora: stranica narudžbe
    (`GET /api/shop/orders/{id}`), Stripe webhook (`checkout.session.*`) i Hangfire posao `ShopOrderSyncJob`
@@ -488,12 +489,19 @@ partner ID-a košarica jasno kaže da dostava nije dostupna i ne dopušta plaća
 samo proizvode u prodaji; API traži poruku kontakta od barem 5 znakova; tekst privatnosti navodi sve
 spremljene podatke i kontakt obrazac; `CLAUDE.md` ispravno opisuje gdje su ključevi za plaćanje; poruke
 grešaka i uspjeha imaju `role="alert"`/`role="status"`; `/moje-narudzbe` štiti `loggedInGuard`;
-besplatna dostava piše se „Besplatno” / „Besplatna dostava”, ne „0,00 €”. Preostale stavke su prijedlozi.
+besplatna dostava piše se „Besplatno” / „Besplatna dostava”, ne „0,00 €”.
+
+Ispravljeno 2026-12-10 (rezervacija zalihe): narudžba koja čeka plaćanje drži svoje komade dok joj Stripe
+link vrijedi (`ShopReservations.HeldFor`, 70 min). Checkout broji „zaliha – rezervirano” pod zaključavanjem
+(`sp_getapplock` u transakciji, jedan checkout u isto vrijeme), katalog (`inStock`, `fewLeft`) i e-mailovi
+„ponovno na zalihi” također; administracija u Skladištu vidi broj komada „u plaćanju” (`Held`). Kupac koji
+se sa Stripea vrati u košaricu (`/kosarica?odustao=<id>`) zove `POST /api/shop/orders/{id}/abandon`:
+Stripe sesija se zatvara, narudžba otkazuje i rezervacija odmah oslobađa. Ako Stripe ne otvori plaćanje,
+narudžba se odmah otkazuje. Preostale stavke su prijedlozi.
 
 | # | Što | Gdje | Zašto je važno | Prijedlog |
 |---|---|---|---|---|
 | 6 | Testovi se ne pokreću u CI-ju | `deploy-test.yml`, `deploy-production.yml` | Spec datoteke koje se dodaju ne štite deploy | Dodati korak `npm run test:ci` prije builda (runner treba Chrome) |
-| 9 | Zaliha se ne rezervira između checkouta i plaćanja | `ShopCheckoutEndpoint` provjerava zalihu, `ShopOrderService.ConfirmAsync` je smanjuje | Dvije istovremene kupnje zadnjeg komada obje prolaze; druga dobiva `HasStockIssue` i ručno rješavanje | Prihvatljivo uz male količine; inače rezervacija pri checkoutu i oslobađanje pri isteku sesije |
 | 15 | Dupla logika spremanja liste u preglednik | `browser-list.ts` (`storedIds`) koristi samo `RecentlyViewedService`; `FavoritesService.storedFavorites` ponavlja isti obrazac | Dva mjesta za isto ponašanje (try/catch, `effect`) | Poopćiti `storedIds` na generički tip s funkcijom čitanja i koristiti ga u oba servisa |
 | 16 | Nekorištena polja modela | `models.ts`: `PromoCheck.discountType`, `discountValue`; `Order.customerName`, `shippedAt` | Model obećava podatke koje nijedna stranica ne koristi | Ukloniti ili iskoristiti (npr. datum slanja u „Moje narudžbe”) |
 | 18 | `og:image` vodi na domenu aplikacije | `index.html` (`https://apex-performance.fit/assets/...`) | Shop ovisi o datoteci drugog sitea; i test shop pokazuje produkcijsku sliku | Staviti sliku u `public/` i koristiti apsolutnu adresu shopa |
