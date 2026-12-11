@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { environment } from '../environments/environment';
@@ -23,7 +24,10 @@ export class AppComponent {
   readonly year = new Date().getFullYear();
 
   constructor(public cart: CartService, public account: AccountService, public favorites: FavoritesService,
-              api: ShopApiService, router: Router) {
+              api: ShopApiService, router: Router, scroller: ViewportScroller) {
+    // A link to a part of a page (#obrazac) leaves room for the sticky header.
+    scroller.setOffset([0, 88]);
+
     // Page views are counted per page and day, nothing about the visitor.
     router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))

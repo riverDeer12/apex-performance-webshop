@@ -4,6 +4,7 @@ import { CartItem, Locker } from "./models";
 const CartKey = "apex-shop-cart";
 const LockerKey = "apex-shop-locker";
 const PromoKey = "apex-shop-promo";
+const CheckoutKey = "apex-shop-checkout";
 export const MaxQuantity = 20;
 
 function read<T>(key: string, fallback: T): T {
@@ -70,6 +71,18 @@ export class CartService {
 
     remove(variantId: string): void {
         this.items.update((items) => items.filter((x) => x.variantId !== variantId));
+    }
+
+    // The cart is emptied when the order paid for with it comes back paid, not when any paid order is opened
+    // again (from the browser history, say). Written right away: the page is left for Stripe next.
+    startCheckout(orderId: string): void {
+        write(CheckoutKey, orderId);
+    }
+
+    paid(orderId: string): void {
+        if (read<string | null>(CheckoutKey, null) !== orderId) return;
+        write(CheckoutKey, null);
+        this.clear();
     }
 
     clear(): void {

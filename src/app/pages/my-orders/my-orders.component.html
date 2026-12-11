@@ -29,7 +29,7 @@
           @for (item of order.items; track $index) {
             <li>
               <span>{{ item.quantity }} × {{ item.productName }}@if (item.variantName) {<span class="muted"> · {{ item.variantName }}</span>}</span>
-              <span class="price">{{ formatPrice((item.unitPrice - item.unitDiscount) * item.quantity) }}</span>
+              <span class="price">{{ formatPrice(item.unitPrice * item.quantity) }}</span>
             </li>
           }
         </ul>

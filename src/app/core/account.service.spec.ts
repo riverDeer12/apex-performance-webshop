@@ -44,6 +44,19 @@ describe('AccountService and the login token', () => {
     expect(localStorage.getItem('apex-shop-token')).toBe('token-1');
   });
 
+  it('does not keep the token when who is logged in cannot be loaded', () => {
+    const account = TestBed.inject(AccountService);
+    let failed = false;
+
+    account.login('ana', 'lozinka').subscribe({ error: () => (failed = true) });
+    http.expectOne(`${api}/shop/login`).flush({ token: 'token-1' });
+    http.expectOne(`${api}/shop/me`).flush({}, { status: 500, statusText: 'Server Error' });
+
+    expect(failed).toBeTrue();
+    expect(account.isLoggedIn()).toBeFalse();
+    expect(localStorage.getItem('apex-shop-token')).toBeNull();
+  });
+
   it('gives the client discount only to clients of the studio', () => {
     const account = TestBed.inject(AccountService);
 

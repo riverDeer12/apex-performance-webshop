@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { OrderComponent } from './order.component';
 import { environment } from '../../../environments/environment';
 import { Order } from '../../core/models';
+import { CartService } from '../../core/cart.service';
 import { clearShopStorage } from '../../../testing/products';
 
 describe('OrderComponent', () => {
@@ -72,5 +73,35 @@ describe('OrderComponent', () => {
     const page = show({ status: 'Paid', shippingPrice: 0, total: 25 });
     const shipping = [...page.querySelectorAll('tr.sum')].find((x) => x.textContent?.includes('Dostava'));
     expect(shipping?.textContent).toContain('Besplatno');
+  });
+
+  const tee = { variantId: 'v1', slug: 'majica', name: 'Majica', variantName: 'M', price: 25, imageId: null };
+
+  it('empties the cart when the order paid for with it comes back paid', () => {
+    const cart = TestBed.inject(CartService);
+    cart.add(tee, 1);
+    cart.startCheckout('o1');
+
+    show({ status: 'Paid' });
+
+    expect(cart.items()).toEqual([]);
+  });
+
+  it('keeps a new cart when an older paid order is opened again', () => {
+    const cart = TestBed.inject(CartService);
+    cart.add(tee, 1);
+    cart.promoCode.set('APEX10');
+
+    show({ status: 'Paid' });
+
+    expect(cart.items().length).toBe(1);
+    expect(cart.promoCode()).toBe('APEX10');
+  });
+
+  it('shows the products before the discount, so the rows add up to the total', () => {
+    const page = show({ status: 'Paid', subtotal: 25, discount: 2.5, clientDiscountPercent: 10, total: 26,
+      items: [{ productName: 'Majica', variantName: 'M', unitPrice: 25, unitDiscount: 2.5, quantity: 1 }] });
+
+    expect(page.querySelector('td.price')?.textContent).toContain('25,00');
   });
 });

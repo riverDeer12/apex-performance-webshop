@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, HostListener, computed, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, switchMap, tap } from 'rxjs';
 import { ShopApiService } from '../../core/shop-api.service';
 import { CartService, MaxQuantity } from '../../core/cart.service';
 import { AccountService } from '../../core/account.service';
@@ -99,29 +101,41 @@ export class ProductComponent {
               private recentlyViewed: RecentlyViewedService) {
     api.getProducts().subscribe({ next: (products) => this.catalog.set(products) });
 
-    route.paramMap.subscribe((params) => {
-      this.product.set(null);
-      this.notFound.set(false);
-
-      api.getProduct(params.get('slug') ?? '').subscribe({
-        next: (product) => {
-          this.product.set(product);
-          this.recentlyViewed.add(product.id);
-          this.sizeGuideOpen.set(false);
-          this.imageIndex.set(0);
-          this.quantity.set(1);
-          this.added.set(false);
-          // A single size or color is chosen for the customer, a favorite comes with the ones saved with it.
-          const saved = this.favorites.item(product.id);
-          this.size.set(this.sizes().length === 1 ? this.sizes()[0] : saved?.size && this.sizes().includes(saved.size) ? saved.size : null);
-          this.color.set(this.colors().length === 1 ? this.colors()[0] : saved?.color && this.colors().includes(saved.color) ? saved.color : null);
-          this.alertState.set('idle');
-          this.otherEmail.set(false);
-          this.setSeo(product);
-        },
-        error: () => this.notFound.set(true),
-      });
+    // switchMap: the product opened last wins, a late answer for the one before it is dropped.
+    route.paramMap.pipe(
+      tap(() => {
+        this.product.set(null);
+        this.notFound.set(false);
+      }),
+      switchMap((params) => {
+        const slug = params.get('slug') ?? '';
+        return api.getProduct(slug).pipe(catchError(() => {
+          this.showNotFound(slug);
+          return EMPTY;
+        }));
+      }),
+      takeUntilDestroyed(),
+    ).subscribe((product) => {
+      this.product.set(product);
+      this.recentlyViewed.add(product.id);
+      this.sizeGuideOpen.set(false);
+      this.imageIndex.set(0);
+      this.quantity.set(1);
+      this.added.set(false);
+      // A single size or color is chosen for the customer, a favorite comes with the ones saved with it.
+      const saved = this.favorites.item(product.id);
+      this.size.set(this.sizes().length === 1 ? this.sizes()[0] : saved?.size && this.sizes().includes(saved.size) ? saved.size : null);
+      this.color.set(this.colors().length === 1 ? this.colors()[0] : saved?.color && this.colors().includes(saved.color) ? saved.color : null);
+      this.alertState.set('idle');
+      this.otherEmail.set(false);
+      this.setSeo(product);
     });
+  }
+
+  // The previous page's title, canonical and product data must not stay on a page that has no product.
+  private showNotFound(slug: string): void {
+    this.notFound.set(true);
+    this.seo.set({ title: 'Proizvod nije pronađen', path: '/proizvod/' + slug, noindex: true });
   }
 
   // Size (or color) has a piece in stock with the other choice made so far.
@@ -130,13 +144,16 @@ export class ProductComponent {
       x.inStock && (size === null || x.size === size) && (color === null || x.color === color));
   }
 
+  // A "we'll let you know" sent for one size or color is not shown for another.
   pickSize(size: string): void {
     this.size.set(size);
+    this.alertState.set('idle');
     this.updateFavorite();
   }
 
   pickColor(color: string): void {
     this.color.set(color);
+    this.alertState.set('idle');
     this.updateFavorite();
   }
 
@@ -196,9 +213,11 @@ export class ProductComponent {
     if (!variant || !email || this.alertState() === 'sending') return;
 
     this.alertState.set('sending');
+    // The answer is shown only while the same size and color are still chosen.
+    const current = () => this.variant()?.id === variant.id;
     this.api.createStockAlert(variant.id, email).subscribe({
-      next: () => this.alertState.set('sent'),
-      error: (error: HttpErrorResponse) => this.alertState.set(error.status === 429 ? 'limit' : 'error'),
+      next: () => { if (current()) this.alertState.set('sent'); },
+      error: (error: HttpErrorResponse) => { if (current()) this.alertState.set(error.status === 429 ? 'limit' : 'error'); },
     });
   }
 

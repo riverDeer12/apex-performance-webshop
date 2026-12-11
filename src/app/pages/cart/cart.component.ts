@@ -29,6 +29,8 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
   readonly settings = signal<ShopSettings | null>(null);
   // Variants that are no longer sold or have no stock left.
   readonly unavailable = signal<Set<string>>(new Set());
+  // Only products still in the cart count: one removed from it no longer blocks paying.
+  readonly hasUnavailable = computed(() => this.cart.items().some((item) => this.unavailable().has(item.variantId)));
   readonly choosingLocker = signal(false);
   readonly paying = signal(false);
   readonly error = signal<string | null>(null);
@@ -149,9 +151,11 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
       error: (error: HttpErrorResponse) => {
         this.checkingPromo.set(false);
         this.promo.set(null);
-        // A saved code that stopped working is dropped, with the reason shown.
-        this.cart.promoCode.set(null);
         this.promoError.set(this.promoMessage(error, code));
+        // A saved code that stopped working is dropped, with the reason shown. When it only couldn't be
+        // checked (no network, too many tries, the shop down) it stays, and the checkout checks it again.
+        const errorCode = error.error?.errors?.generalErrors?.[0];
+        if (!silent || errorCode === '1304' || errorCode === '1305') this.cart.promoCode.set(null);
         if (silent) this.promoInput.set(code);
       },
     });
@@ -190,7 +194,7 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
   });
 
   canPay = () =>
-    this.cart.items().length > 0 && !!this.cart.locker() && this.unavailable().size === 0 && this.accepted() &&
+    this.cart.items().length > 0 && !!this.cart.locker() && !this.hasUnavailable() && this.accepted() &&
     !this.paying() && !this.deliveryUnavailable();
 
   pay(): void {
@@ -202,7 +206,10 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
 
     this.api.checkout(this.cart.items(), locker, this.cart.promoCode()).subscribe({
       // Stripe Checkout returns to /narudzba/{id} after the payment.
-      next: (response) => (window.location.href = response.checkoutUrl),
+      next: (response) => {
+        this.cart.startCheckout(response.orderId);
+        window.location.href = response.checkoutUrl;
+      },
       error: (error: HttpErrorResponse) => {
         this.paying.set(false);
 

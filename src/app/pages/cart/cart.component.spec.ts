@@ -166,6 +166,36 @@ describe('CartComponent', () => {
     expect(component.error()).toContain('Promo kod više ne vrijedi');
   });
 
+  it('lets the customer pay once the product that ran out is removed', () => {
+    const soldOut = product({ id: 'sold', price: 30 }, [{ id: 'v-sold', inStock: false }]);
+    open([{ variantId: 'v-tee', price: 25, quantity: 1 }, { variantId: 'v-sold', price: 30, quantity: 1 }], [tee, soldOut]);
+    component.accepted.set(true);
+    expect(component.canPay()).toBeFalse();
+
+    cart.remove('v-sold');
+
+    expect(component.canPay()).toBeTrue();
+  });
+
+  // A promo code saved in the browser is checked again when the cart opens.
+  function recheckSavedPromo(status: number, code?: string): string | null {
+    localStorage.setItem('apex-shop-promo', JSON.stringify('APEX10'));
+    open([{ variantId: 'v-tee', price: 25, quantity: 1 }]);
+    fixture.detectChanges();
+    http.expectOne(`${url}/promo-codes/check`)
+      .flush({ errors: { generalErrors: code ? [code] : [] } }, { status, statusText: 'Error' });
+    return cart.promoCode();
+  }
+
+  it('keeps a saved promo code that only could not be checked', () => {
+    expect(recheckSavedPromo(503)).toBe('APEX10');
+    expect(component.promoError()).toContain('ne može provjeriti');
+  });
+
+  it('drops a saved promo code that no longer works', () => {
+    expect(recheckSavedPromo(400, '1304')).toBeNull();
+  });
+
   it('does not let anyone pay while the shop has no BoxNow partner id', () => {
     open([{ variantId: 'v-tee', price: 25, quantity: 1 }], [tee, socks], { ...settings, boxNowPartnerId: null as any });
     component.accepted.set(true);

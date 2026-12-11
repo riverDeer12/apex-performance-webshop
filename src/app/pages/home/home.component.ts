@@ -1,5 +1,6 @@
 import { Component, HostListener, computed, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ShopApiService } from '../../core/shop-api.service';
 import { AccountService } from '../../core/account.service';
 import { SeoService } from '../../core/seo.service';
@@ -191,22 +192,13 @@ export class HomeComponent {
               route: ActivatedRoute, seo: SeoService, private recentlyViewed: RecentlyViewedService) {
     seo.set({ path: '/' });
 
-    const params = route.snapshot.queryParamMap;
-    const list = (name: string) => (params.get(name) ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-    this.filter.set({
-      search: params.get('trazi') ?? '',
-      categories: list(Params.categories),
-      colors: list(Params.colors),
-      sizes: list(Params.sizes),
-      keywords: list(Params.keywords),
-      inStockOnly: params.get('dostupno') === '1',
-      gender: Genders.find((x) => x.param === params.get('za'))?.value ?? null,
-      ...this.readPrice(params.get('cijena')),
+    // The catalog stays open when only the address changes (header search, logo, breadcrumbs),
+    // so the choice is read on every change, not only once. Changes the page made itself are skipped,
+    // which keeps a space just typed into the search box.
+    route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (!this.differsFromAddress(params)) return;
+      this.readAddress(params);
     });
-    const sort = params.get('sort') as ProductSort | null;
-    if (sort && Sorts.some((x) => x.value === sort)) this.sort.set(sort);
-    const shown = Number(params.get('prikazano'));
-    if (shown > PageSize) this.shown.set(Math.ceil(shown / PageSize) * PageSize);
 
     api.getSettings().subscribe({ next: (settings) => this.offeredDiscount.set(settings.clientDiscountPercent) });
 
@@ -323,24 +315,49 @@ export class HomeComponent {
   }
 
   private updateAddress(): void {
+    this.router.navigate([], { queryParams: this.addressParams(), replaceUrl: true });
+  }
+
+  private readAddress(params: ParamMap): void {
+    const list = (name: string) => (params.get(name) ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    this.filter.set({
+      search: params.get('trazi') ?? '',
+      categories: list(Params.categories),
+      colors: list(Params.colors),
+      sizes: list(Params.sizes),
+      keywords: list(Params.keywords),
+      inStockOnly: params.get('dostupno') === '1',
+      gender: Genders.find((x) => x.param === params.get('za'))?.value ?? null,
+      ...this.readPrice(params.get('cijena')),
+    });
+    const sort = params.get('sort') as ProductSort | null;
+    this.sort.set(sort && Sorts.some((x) => x.value === sort) ? sort : 'preporuceno');
+    const shown = Number(params.get('prikazano'));
+    this.shown.set(shown > PageSize ? Math.ceil(shown / PageSize) * PageSize : PageSize);
+  }
+
+  // The address doesn't show what the page shows now: it was changed from outside the catalog.
+  private differsFromAddress(params: ParamMap): boolean {
+    return Object.entries(this.addressParams())
+      .some(([name, value]) => (params.get(name) ?? null) !== (value === null ? null : String(value)));
+  }
+
+  private addressParams(): Record<string, string | number | null> {
     const filter = this.filter();
     const join = (values: string[]) => (values.length ? values.join(',') : null);
 
-    this.router.navigate([], {
-      queryParams: {
-        trazi: filter.search.trim() || null,
-        za: Genders.find((x) => x.value === filter.gender)?.param ?? null,
-        [Params.categories]: join(filter.categories),
-        [Params.colors]: join(filter.colors),
-        [Params.sizes]: join(filter.sizes),
-        [Params.keywords]: join(filter.keywords),
-        cijena: filter.priceMin !== null || filter.priceMax !== null
-          ? `${filter.priceMin ?? ''}-${filter.priceMax ?? ''}` : null,
-        dostupno: filter.inStockOnly ? '1' : null,
-        sort: this.sort() === 'preporuceno' ? null : this.sort(),
-        prikazano: this.shown() > PageSize ? this.shown() : null,
-      },
-      replaceUrl: true,
-    });
+    return {
+      trazi: filter.search.trim() || null,
+      za: Genders.find((x) => x.value === filter.gender)?.param ?? null,
+      [Params.categories]: join(filter.categories),
+      [Params.colors]: join(filter.colors),
+      [Params.sizes]: join(filter.sizes),
+      [Params.keywords]: join(filter.keywords),
+      cijena: filter.priceMin !== null || filter.priceMax !== null
+        ? `${filter.priceMin ?? ''}-${filter.priceMax ?? ''}` : null,
+      dostupno: filter.inStockOnly ? '1' : null,
+      sort: this.sort() === 'preporuceno' ? null : this.sort(),
+      prikazano: this.shown() > PageSize ? this.shown() : null,
+    };
   }
 }

@@ -55,7 +55,7 @@
               <tr>
                 <td>{{ item.productName }}@if (item.variantName) {<span class="muted"> · {{ item.variantName }}</span>}</td>
                 <td class="qty">{{ item.quantity }} ×</td>
-                <td class="price">{{ formatPrice((item.unitPrice - item.unitDiscount) * item.quantity) }}</td>
+                <td class="price">{{ formatPrice(item.unitPrice * item.quantity) }}</td>
               </tr>
             }
             @if (order.discount > 0) {

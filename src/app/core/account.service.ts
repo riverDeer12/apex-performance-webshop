@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
-import { Observable, switchMap, tap } from "rxjs";
+import { Observable, catchError, switchMap, tap, throwError } from "rxjs";
 import { environment } from "../../environments/environment";
 import { ShopMe } from "./models";
 import { TokenStore } from "./token.store";
@@ -34,6 +34,12 @@ export class AccountService {
             tap((response) => this.tokens.set(response.token)),
             // The interceptor sends the new token from here on.
             switchMap(() => this.loadMe()),
+            // Without the member's data the login didn't happen: a token kept here would get the member's
+            // discount at checkout while the cart shows the price without it.
+            catchError((error) => {
+                this.clear();
+                return throwError(() => error);
+            }),
         );
     }
 

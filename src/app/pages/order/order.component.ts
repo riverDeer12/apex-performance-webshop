@@ -49,7 +49,7 @@ export class OrderComponent implements OnDestroy {
         this.order.set(order);
 
         if (order.status === 'Paid' || order.status === 'Shipped') {
-          this.cart.clear();
+          this.cart.paid(id);
           this.api.refreshProducts();
         } else if (order.status === 'Pending') {
           if (++this.retries <= MaxRetries) this.timer = setTimeout(() => this.load(id, sessionId), RetryEveryMs);
