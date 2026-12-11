@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -194,6 +194,36 @@ describe('CartComponent', () => {
 
   it('drops a saved promo code that no longer works', () => {
     expect(recheckSavedPromo(400, '1304')).toBeNull();
+  });
+
+  it('checks a saved promo code again on its own after it could not be checked', fakeAsync(() => {
+    recheckSavedPromo(503);
+
+    tick(3000);
+    const check = http.expectOne(`${url}/promo-codes/check`);
+    expect(check.request.body.code).toBe('APEX10');
+    check.flush({ code: 'APEX10', discountType: 'Percent', discountValue: 10, discount: 2.5,
+      items: [{ variantId: 'v-tee', unitDiscount: 2.5 }] });
+
+    expect(component.discount()).toBe(2.5);
+    expect(component.promoError()).toBeNull();
+    fixture.destroy();
+  }));
+
+  it('counts only the newest promo check, an older answer is for another cart', () => {
+    open([{ variantId: 'v-tee', price: 25, quantity: 1 }]);
+
+    component.promoInput.set('prvi');
+    component.applyPromo();
+    const first = http.expectOne(`${url}/promo-codes/check`);
+    component.promoInput.set('drugi');
+    component.applyPromo();
+    const second = http.expectOne(`${url}/promo-codes/check`);
+
+    expect(first.cancelled).toBeTrue();
+    second.flush({ code: 'DRUGI', discountType: 'Percent', discountValue: 10, discount: 2.5,
+      items: [{ variantId: 'v-tee', unitDiscount: 2.5 }] });
+    expect(component.promo()?.code).toBe('DRUGI');
   });
 
   it('does not let anyone pay while the shop has no BoxNow partner id', () => {

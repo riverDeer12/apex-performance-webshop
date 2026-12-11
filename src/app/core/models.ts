@@ -98,9 +98,13 @@ export const variantName = (variant: Pick<Variant, "size" | "color">) =>
 export const formatPrice = (value: number) =>
     value.toLocaleString("hr-HR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 
-// Client discount on one piece, rounded to cents like the API does.
+// Client discount on one piece, rounded to cents like the API does (half a cent up). The API counts in
+// decimals: 19.45 * 10 is 194.49999… as a float, so it is cut to 12 digits first to round like 194.5.
 export const clientUnitDiscount = (percent: number, price: number) =>
-    percent > 0 ? Math.min(price, Math.round(price * percent) / 100) : 0;
+    percent > 0 ? Math.min(price, Math.round(Number((price * percent).toPrecision(12))) / 100) : 0;
+
+// What a piece costs the logged-in member, the list price for everyone else.
+export const memberPrice = (percent: number, price: number) => price - clientUnitDiscount(percent, price);
 
 // What an order's discount was, e.g. "Promo kod APEX10" or "Popust za članove 10 %".
 export function discountLabel(order: Pick<Order, "promoCode" | "clientDiscountPercent">): string {

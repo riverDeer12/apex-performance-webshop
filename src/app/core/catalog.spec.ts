@@ -46,6 +46,15 @@ describe('catalog', () => {
       expect(matches(tee, filter({ priceMax: 24.99 }))).toBeFalse();
     });
 
+    it('filters a member by the member price they see', () => {
+      // 25 € with 10 % off is 22,50 € for the member.
+      expect(matches(tee, filter({ priceMax: 23 }), 10)).toBeTrue();
+      expect(matches(tee, filter({ priceMax: 23 }))).toBeFalse();
+      expect(matches(tee, filter({ priceMin: 23 }), 10)).toBeFalse();
+      expect(facet([tee, socks], filter({ priceMax: 23 }), 'categories', 10).map((x) => x.value).sort())
+        .toEqual(['Majice', 'Čarape'].sort());
+    });
+
     it('treats values of one filter as alternatives', () => {
       expect(matches(tee, filter({ categories: ['Čarape', 'Majice'] }))).toBeTrue();
       expect(matches(tee, filter({ categories: ['Čarape'] }))).toBeFalse();

@@ -1,5 +1,6 @@
 <div class="backdrop" (click)="close()"></div>
-<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="sizeGuideTitle">
+<div #dialog class="dialog" role="dialog" aria-modal="true" aria-labelledby="sizeGuideTitle" tabindex="-1"
+     (keydown.tab)="keepFocus($event)" (keydown.shift.tab)="keepFocus($event)">
   <div class="head">
     <div>
       <p class="eyebrow">Vodič za veličine</p>

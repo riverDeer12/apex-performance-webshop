@@ -29,7 +29,8 @@
             }
           </div>
         } @else {
-          <button type="button" class="quick-add" (click)="quickAdd(null)">Dodaj u košaricu</button>
+          <button type="button" class="quick-add" [disabled]="!colorInStock()" (click)="quickAdd(null)">
+            {{ colorInStock() ? 'Dodaj u košaricu' : 'Rasprodano' + (color() ? ' · ' + color() : '') }}</button>
         }
       </div>
       <button type="button" class="quick-toggle" (click)="quickOpen.set(!quickOpen())"

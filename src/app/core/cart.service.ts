@@ -5,6 +5,7 @@ const CartKey = "apex-shop-cart";
 const LockerKey = "apex-shop-locker";
 const PromoKey = "apex-shop-promo";
 const CheckoutKey = "apex-shop-checkout";
+const PendingKey = "apex-shop-pending-checkout";
 export const MaxQuantity = 20;
 
 function read<T>(key: string, fallback: T): T {
@@ -77,6 +78,33 @@ export class CartService {
     // again (from the browser history, say). Written right away: the page is left for Stripe next.
     startCheckout(orderId: string): void {
         write(CheckoutKey, orderId);
+        // Also kept for this tab only: back in its cart without paying, the checkout gives its pieces back.
+        // Another tab's cart must not, its customer may be paying right now.
+        try {
+            sessionStorage.setItem(PendingKey, orderId);
+        } catch {
+            // Without it only Stripe's own way back gives the pieces back.
+        }
+    }
+
+    // The checkout this tab went to Stripe with and didn't finish, read once.
+    takePendingCheckout(): string | null {
+        try {
+            const orderId = sessionStorage.getItem(PendingKey);
+            sessionStorage.removeItem(PendingKey);
+            return orderId;
+        } catch {
+            return null;
+        }
+    }
+
+    // Stripe sent the customer to the order's page: the payment went through, the checkout is not given back.
+    returnedFromStripe(orderId: string): void {
+        try {
+            if (sessionStorage.getItem(PendingKey) === orderId) sessionStorage.removeItem(PendingKey);
+        } catch {
+            // Nothing kept, nothing to forget.
+        }
     }
 
     paid(orderId: string): void {

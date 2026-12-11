@@ -1,4 +1,4 @@
-import { Gender, Product } from './models';
+import { Gender, Product, memberPrice } from './models';
 
 /**
  * Filtering and suggestions of the catalog. The shop loads all products at
@@ -79,7 +79,8 @@ const productText = (product: Product) =>
  * the picked colors and sizes (in stock when asked). Values of one filter are
  * alternatives, different filters all have to match.
  */
-export function matches(product: Product, filter: CatalogFilter): boolean {
+// The price compared is the one the customer sees: logged-in members get their discount (percent).
+export function matches(product: Product, filter: CatalogFilter, percent = 0): boolean {
   const words = normalize(filter.search).split(/\s+/).filter(Boolean);
   if (words.length) {
     const text = productText(product);
@@ -90,8 +91,9 @@ export function matches(product: Product, filter: CatalogFilter): boolean {
 
   if (filter.gender && product.gender && product.gender !== 'unisex' && product.gender !== filter.gender) return false;
 
-  if (filter.priceMin !== null && product.price < filter.priceMin) return false;
-  if (filter.priceMax !== null && product.price > filter.priceMax) return false;
+  const price = memberPrice(percent, product.price);
+  if (filter.priceMin !== null && price < filter.priceMin) return false;
+  if (filter.priceMax !== null && price > filter.priceMax) return false;
 
   // Keywords of one group are alternatives, every group picked has to match.
   if (filter.keywords.length) {
@@ -125,14 +127,14 @@ export interface FacetValue {
  * Values of a filter with their counts. Counting ignores the filter's own
  * choice, so picking a second color shows how many products it adds.
  */
-export function facet(products: Product[], filter: CatalogFilter, name: FacetName): FacetValue[] {
+export function facet(products: Product[], filter: CatalogFilter, name: FacetName, percent = 0): FacetValue[] {
   const values = facetValues(products, name);
   const others: CatalogFilter = { ...filter, [name]: [] };
-  const candidates = products.filter((product) => matches(product, others));
+  const candidates = products.filter((product) => matches(product, others, percent));
 
   return values.map((value) => ({
     value,
-    count: candidates.filter((product) => matches(product, { ...others, [name]: [value] })).length,
+    count: candidates.filter((product) => matches(product, { ...others, [name]: [value] }, percent)).length,
   }));
 }
 

@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
-import { Observable, catchError, switchMap, tap, throwError } from "rxjs";
+import { Observable, catchError, finalize, retry, switchMap, tap, throwError, timer } from "rxjs";
 import { environment } from "../../environments/environment";
 import { ShopMe } from "./models";
 import { TokenStore } from "./token.store";
@@ -19,6 +19,7 @@ export class AccountService {
     readonly clientDiscount = computed(() => (this.me()?.isClient ? this.me()!.clientDiscountPercent : 0));
 
     private readonly url = environment.apiUrl;
+    private loadingMe = false;
 
     constructor(private http: HttpClient, private tokens: TokenStore) {
         // Who is logged in is read again after a reload; a session that ended forgets them.
@@ -26,7 +27,19 @@ export class AccountService {
             if (!this.tokens.token()) this.me.set(null);
         });
 
-        if (this.tokens.token()) this.loadMe().subscribe({ error: () => {} });
+        this.ensureMe();
+    }
+
+    // Loads who is logged in when that is missing: at the start, and again on pages that show member prices,
+    // so a failed first try (no network, the shop restarting) doesn't leave the token without the discount.
+    // A 401 logs out in the interceptor; other errors are tried twice more, a few seconds apart.
+    ensureMe(): void {
+        if (!this.tokens.token() || this.me() || this.loadingMe) return;
+        this.loadingMe = true;
+        this.loadMe().pipe(
+            retry({ count: 2, delay: (error) => (error?.status === 401 ? throwError(() => error) : timer(3000)) }),
+            finalize(() => (this.loadingMe = false)),
+        ).subscribe({ error: () => {} });
     }
 
     login(username: string, password: string): Observable<ShopMe> {

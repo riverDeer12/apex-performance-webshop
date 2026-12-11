@@ -1,4 +1,4 @@
-import { clientUnitDiscount, discountLabel, formatPrice, variantName } from './models';
+import { clientUnitDiscount, discountLabel, formatPrice, memberPrice, variantName } from './models';
 
 describe('models', () => {
   it('names a variant by size and color, whatever it has', () => {
@@ -17,6 +17,15 @@ describe('models', () => {
     expect(clientUnitDiscount(15, 19.99)).toBe(3);
     expect(clientUnitDiscount(150, 20)).toBe(20);
     expect(clientUnitDiscount(0, 20)).toBe(0);
+  });
+
+  it('rounds half a cent up like the API, also where the float is just under it', () => {
+    // 19.45 * 10 is 194.49999… as a float; the API's decimal gives 194.5, so 1,95 €.
+    expect(clientUnitDiscount(10, 19.45)).toBe(1.95);
+    expect(clientUnitDiscount(10, 12.25)).toBe(1.23);
+    expect(clientUnitDiscount(10, 1.005)).toBe(0.1);
+    expect(memberPrice(10, 19.45)).toBeCloseTo(17.5, 10);
+    expect(memberPrice(0, 19.45)).toBe(19.45);
   });
 
   it('names the discount of an order', () => {

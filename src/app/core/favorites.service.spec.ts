@@ -110,6 +110,43 @@ describe('FavoritesService', () => {
       expect(favorites.has('p1')).toBeFalse();
     });
 
+    it('keeps a heart given while the account list loads, and sends it after', () => {
+      localStorage.setItem('apex-shop-favorites', JSON.stringify([{ productId: 'p5', size: null, color: null }]));
+      const favorites = TestBed.inject(FavoritesService);
+      TestBed.inject(TokenStore).set('token-1');
+      TestBed.flushEffects();
+      const merge = http.expectOne(`${url}/merge`);
+
+      favorites.save(tee, 'M', null);
+      http.expectNone(`${url}/p1`);
+
+      merge.flush([{ productId: 'p5' }]);
+      const put = http.expectOne(`${url}/p1`);
+      expect(put.request.method).toBe('PUT');
+      put.flush({});
+      visits().forEach((x) => x.flush({}));
+
+      expect(favorites.ids()).toEqual(['p1', 'p5']);
+    });
+
+    it('puts back only the favorite the account refused, not other changes made meanwhile', () => {
+      TestBed.inject(TokenStore).set('token-1');
+      const favorites = TestBed.inject(FavoritesService);
+      TestBed.flushEffects();
+      http.expectOne(`${environment.apiUrl}/shop/me`).flush({ name: 'Ana', email: 'a@example.com', isClient: false, clientDiscountPercent: 0 });
+      http.expectOne(url).flush([]);
+
+      favorites.save(tee, 'M', null);
+      favorites.save({ id: 'p2', slug: 'hlace' }, null, null);
+      const first = http.expectOne(`${url}/p1`);
+      const second = http.expectOne(`${url}/p2`);
+      first.flush({}, { status: 500, statusText: 'Server Error' });
+      second.flush({});
+      visits().forEach((x) => x.flush({}));
+
+      expect(favorites.ids()).toEqual(['p2']);
+    });
+
     it('empties the list here when logging out', () => {
       TestBed.inject(TokenStore).set('token-1');
       const favorites = TestBed.inject(FavoritesService);

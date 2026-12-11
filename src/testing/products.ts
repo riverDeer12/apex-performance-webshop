@@ -24,4 +24,5 @@ export function product(overrides: Partial<Product> = {}, variants: Partial<Vari
 // Clears the shop's browser storage between tests.
 export function clearShopStorage(): void {
   for (const key of Object.keys(localStorage)) if (key.startsWith('apex-shop-')) localStorage.removeItem(key);
+  for (const key of Object.keys(sessionStorage)) if (key.startsWith('apex-shop-')) sessionStorage.removeItem(key);
 }

@@ -1,6 +1,7 @@
-import { AfterViewChecked, Component, NgZone, OnDestroy, computed, effect, signal, untracked } from '@angular/core';
+import { AfterViewChecked, Component, HostListener, NgZone, OnDestroy, computed, effect, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Subscription } from 'rxjs';
 import { ShopApiService } from '../../core/shop-api.service';
 import { CartService, MaxQuantity } from '../../core/cart.service';
 import { CartItem, PromoCheck, ShopSettings, clientUnitDiscount, formatPrice } from '../../core/models';
@@ -8,6 +9,9 @@ import { AccountService } from '../../core/account.service';
 import { SeoService } from '../../core/seo.service';
 
 const BoxNowScript = 'https://widget-cdn.boxnow.hr/map-widget/client/v5.js';
+// A saved promo code that couldn't be checked is tried again after 3, 6 and 9 seconds.
+const PromoRetries = 3;
+const PromoRetryMs = 3000;
 
 interface BoxNowSelection {
   boxnowLockerId: string;
@@ -66,6 +70,9 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
   readonly maxQuantity = MaxQuantity;
 
   private mapLoaded = false;
+  private promoRequest?: Subscription;
+  private promoRetry?: ReturnType<typeof setTimeout>;
+  private promoRetries = 0;
 
   constructor(public api: ShopApiService, public cart: CartService, public account: AccountService,
               private zone: NgZone, seo: SeoService, route: ActivatedRoute, router: Router) {
@@ -75,16 +82,15 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
 
     // Stripe sends a customer who didn't pay back here with ?odustao=<order>: the pieces the
     // checkout held are given back first, so the stock shown (and a new checkout) counts them.
+    // The browser's Back button skips that address, so the checkout this tab opened counts the same.
     const abandoned = route.snapshot.queryParamMap.get('odustao');
-    if (abandoned) {
-      router.navigate([], { queryParams: {}, replaceUrl: true });
-      api.abandonCheckout(abandoned).subscribe({
-        next: () => this.refreshAfterAbandon(),
-        error: () => this.refreshAfterAbandon(),
-      });
-    } else {
-      this.checkProducts();
-    }
+    const pending = cart.takePendingCheckout();
+    if (abandoned) router.navigate([], { queryParams: {}, replaceUrl: true });
+    if (abandoned || pending) this.abandon(abandoned ?? pending!);
+    else this.checkProducts();
+
+    // Who is logged in may not have loaded when the site opened: without it the member discount is missing here.
+    account.ensureMe();
 
     effect(() => {
       this.variantKey();
@@ -101,10 +107,16 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
 
   applyPromo(): void {
     const code = this.promoInput().trim().toUpperCase();
-    if (code) this.checkPromo(code, false);
+    if (code) {
+      this.promoRetries = 0;
+      this.checkPromo(code, false);
+    }
   }
 
   removePromo(): void {
+    this.promoRequest?.unsubscribe();
+    clearTimeout(this.promoRetry);
+    this.checkingPromo.set(false);
     this.cart.promoCode.set(null);
     this.promo.set(null);
     this.promoError.set(null);
@@ -138,13 +150,18 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
   });
 
   private checkPromo(code: string, silent: boolean): void {
+    // Only the newest check counts: an older answer is for products no longer in the cart.
+    this.promoRequest?.unsubscribe();
+    clearTimeout(this.promoRetry);
     this.checkingPromo.set(true);
     this.promoError.set(null);
+    const checkedFor = this.variantKey();
 
-    this.api.checkPromo(code, this.cart.items()).subscribe({
+    this.promoRequest = this.api.checkPromo(code, this.cart.items()).subscribe({
       next: (promo) => {
         this.checkingPromo.set(false);
-        this.promo.set({ ...promo, checkedFor: this.variantKey() });
+        this.promoRetries = 0;
+        this.promo.set({ ...promo, checkedFor });
         this.cart.promoCode.set(promo.code);
         this.promoInput.set('');
       },
@@ -155,8 +172,16 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
         // A saved code that stopped working is dropped, with the reason shown. When it only couldn't be
         // checked (no network, too many tries, the shop down) it stays, and the checkout checks it again.
         const errorCode = error.error?.errors?.generalErrors?.[0];
-        if (!silent || errorCode === '1304' || errorCode === '1305') this.cart.promoCode.set(null);
+        const invalid = errorCode === '1304' || errorCode === '1305';
+        if (!silent || invalid) this.cart.promoCode.set(null);
         if (silent) this.promoInput.set(code);
+        // A saved code is checked again a few times on its own, so its discount shows once the shop answers.
+        if (silent && !invalid && this.promoRetries < PromoRetries) {
+          this.promoRetry = setTimeout(() => {
+            this.promoRetries++;
+            if (this.cart.promoCode() === code && this.cart.items().length > 0) this.checkPromo(code, true);
+          }, PromoRetryMs * (this.promoRetries + 1));
+        }
       },
     });
   }
@@ -179,6 +204,7 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.promoRetry);
     delete (window as any)._bn_map_widget_config;
   }
 
@@ -229,6 +255,23 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
           this.checkProducts();
         }
       },
+    });
+  }
+
+  // Back from Stripe with the browser keeping the page as it was: "Otvaram plaćanje…" would stay on
+  // and the checkout would still hold its pieces.
+  @HostListener('window:pageshow', ['$event'])
+  onPageShow(event: PageTransitionEvent): void {
+    if (!event.persisted) return;
+    this.paying.set(false);
+    const pending = this.cart.takePendingCheckout();
+    if (pending) this.abandon(pending);
+  }
+
+  private abandon(orderId: string): void {
+    this.api.abandonCheckout(orderId).subscribe({
+      next: () => this.refreshAfterAbandon(),
+      error: () => this.refreshAfterAbandon(),
     });
   }
 

@@ -1,5 +1,6 @@
 import { Component, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ShopApiService } from '../../core/shop-api.service';
 import { CartService } from '../../core/cart.service';
 import { SeoService } from '../../core/seo.service';
@@ -29,6 +30,8 @@ export class OrderComponent implements OnDestroy {
 
   private retries = 0;
   private timer?: ReturnType<typeof setTimeout>;
+  private request?: Subscription;
+  private destroyed = false;
 
   constructor(route: ActivatedRoute, private api: ShopApiService, private cart: CartService, seo: SeoService) {
     // One canonical address for all orders, never indexed.
@@ -36,15 +39,20 @@ export class OrderComponent implements OnDestroy {
     const id = route.snapshot.paramMap.get('id') ?? '';
     const sessionId = route.snapshot.queryParamMap.get('session_id') ?? '';
 
+    cart.returnedFromStripe(id);
     this.load(id, sessionId);
   }
 
   ngOnDestroy(): void {
+    // A request still on its way would otherwise start the next round after the page is gone.
+    this.destroyed = true;
+    this.request?.unsubscribe();
     clearTimeout(this.timer);
   }
 
   private load(id: string, sessionId: string): void {
-    this.api.getOrder(id, sessionId).subscribe({
+    if (this.destroyed) return;
+    this.request = this.api.getOrder(id, sessionId).subscribe({
       next: (order) => {
         this.order.set(order);
 

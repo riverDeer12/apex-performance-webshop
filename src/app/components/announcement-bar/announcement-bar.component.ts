@@ -15,11 +15,13 @@ interface Message {
   imports: [RouterLink],
   template: `
     @if (messages().length) {
-      <div class="bar" (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)" aria-live="off">
+      <div class="bar" (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)"
+           (focusin)="paused.set(true)" (focusout)="paused.set(false)" aria-live="off">
         @for (message of messages(); track message.text; let i = $index) {
           <p [class.shown]="i === index() % messages().length" [attr.aria-hidden]="i !== index() % messages().length">
             @if (message.link) {
-              <a [routerLink]="message.link">{{ message.text }}</a>
+              <!-- A hidden message's link is skipped by Tab; a focused one stops the strip. -->
+              <a [routerLink]="message.link" [attr.tabindex]="i === index() % messages().length ? null : -1">{{ message.text }}</a>
             } @else {
               {{ message.text }}
             }

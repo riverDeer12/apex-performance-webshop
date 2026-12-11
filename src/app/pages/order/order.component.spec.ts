@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -104,4 +104,17 @@ describe('OrderComponent', () => {
 
     expect(page.querySelector('td.price')?.textContent).toContain('25,00');
   });
+
+  it('stops asking about the payment once the customer leaves the page', fakeAsync(() => {
+    const fixture = TestBed.createComponent(OrderComponent);
+    http.expectOne(`${environment.apiUrl}/shop/orders/o1?sessionId=cs_1`).flush(order({ status: 'Pending' }));
+
+    tick(2000);
+    const second = http.expectOne(`${environment.apiUrl}/shop/orders/o1?sessionId=cs_1`);
+    fixture.destroy();
+
+    expect(second.cancelled).toBeTrue();
+    tick(20000);
+    http.expectNone(`${environment.apiUrl}/shop/orders/o1?sessionId=cs_1`);
+  }));
 });

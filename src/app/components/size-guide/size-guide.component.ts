@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, input, output } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, afterNextRender, computed, input, output, viewChild } from '@angular/core';
 import { normalize, sizeKind } from '../../core/catalog';
 import { Gender } from '../../core/models';
 
@@ -58,7 +58,7 @@ const NumberSizes: Record<'women' | 'men', Record<string, string>> = {
   templateUrl: './size-guide.component.html',
   styleUrl: './size-guide.component.scss'
 })
-export class SizeGuideComponent {
+export class SizeGuideComponent implements OnDestroy {
   readonly category = input.required<string>();
   readonly name = input.required<string>();
   // Sizes of the product, e.g. ["S", "M", "L"] or ["38", "40"].
@@ -82,10 +82,42 @@ export class SizeGuideComponent {
   // Products sized only in numbers.
   readonly inNumbers = computed(() => this.sizes().length > 0 && this.sizes().every((x) => sizeKind(x) === 'numbers'));
 
-  // Row of the table that is one of the product's sizes.
+  // Row of the table that is one of the product's sizes; "39-42" and "39–42" are the same size.
   isOwn(row: string[]): boolean {
-    const own = new Set(this.sizes().map((x) => normalize(x)));
-    return own.has(normalize(row[0])) || own.has(normalize(row[row.length - 1]));
+    const same = (x: string) => normalize(x).replace(/\s*[-–—]\s*/g, '–');
+    const own = new Set(this.sizes().map(same));
+    return own.has(same(row[0])) || own.has(same(row[row.length - 1]));
+  }
+
+  private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
+  // Where the keyboard was before the guide opened, it goes back there when it closes.
+  private readonly openedFrom = document.activeElement as HTMLElement | null;
+
+  constructor() {
+    afterNextRender(() => this.dialog().nativeElement.focus());
+  }
+
+  ngOnDestroy(): void {
+    this.openedFrom?.focus?.();
+  }
+
+  // Tab stays inside the guide while it is open, from the last button back to the first and the other way.
+  keepFocus(event: Event): void {
+    const keyboard = event as KeyboardEvent;
+    const focusable = [...this.dialog().nativeElement.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')];
+    if (!focusable.length) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (keyboard.shiftKey && (active === first || active === this.dialog().nativeElement)) {
+      keyboard.preventDefault();
+      last.focus();
+    } else if (!keyboard.shiftKey && active === last) {
+      keyboard.preventDefault();
+      first.focus();
+    }
   }
 
   private readonly kind = computed<Kind>(() => {

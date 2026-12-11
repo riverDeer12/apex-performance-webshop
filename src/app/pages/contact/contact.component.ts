@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, effect, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ShopApiService } from '../../core/shop-api.service';
 import { AccountService } from '../../core/account.service';
@@ -26,11 +26,17 @@ export class ContactComponent {
   constructor(private api: ShopApiService, account: AccountService, route: ActivatedRoute, seo: SeoService) {
     seo.set({ title: 'Kontakt', description: 'Pošaljite poruku shopu Apex Performance.', path: '/kontakt' });
 
-    const me = account.me();
-    if (me) {
-      this.name.set(me.name);
-      this.email.set(me.email);
-    }
+    // A member gets name and email filled in, also when who is logged in loads after the page opened.
+    // Only into empty fields: what the customer already typed stays.
+    effect(() => {
+      const me = account.me();
+      if (!me) return;
+      untracked(() => {
+        if (!this.name().trim()) this.name.set(me.name);
+        if (!this.email().trim()) this.email.set(me.email);
+      });
+    });
+    account.ensureMe();
     this.orderNumber.set(route.snapshot.queryParamMap.get('narudzba') ?? '');
   }
 

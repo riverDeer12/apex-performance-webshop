@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, signal, untracked } from '@angular/core';
+import { Component, OnDestroy, computed, effect, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ShopApiService } from '../../core/shop-api.service';
 import { AccountService } from '../../core/account.service';
@@ -25,7 +25,8 @@ const LightColors = ['#ffffff', '#f3ead8', '#d9c7a8', '#c9ccd2', '#f2c94c', '#d7
   templateUrl: './product-card.component.html',
   styleUrl: './product-card.component.scss'
 })
-export class ProductCardComponent {
+export class ProductCardComponent implements OnDestroy {
+  private addedTimer?: ReturnType<typeof setTimeout>;
   readonly product = input.required<Product>();
   // Size and color saved with a favorite, shown and picked on the favorites page.
   readonly picked = input<{ size: string | null; color: string | null } | null>(null);
@@ -65,6 +66,12 @@ export class ProductCardComponent {
       name,
       inStock: product.variants.some((v) => v.size?.trim() === name && v.inStock && (color === null || v.color?.trim() === color)),
     }));
+  });
+
+  // Something to add in the picked color, for products without sizes.
+  readonly colorInStock = computed(() => {
+    const color = this.color();
+    return this.product().variants.some((v) => v.inStock && (color === null || !v.color || v.color.trim() === color));
   });
 
   readonly clientPrice = computed(() => {
@@ -126,6 +133,12 @@ export class ProductCardComponent {
 
     this.addedSize.set(size ?? '');
     this.quickOpen.set(false);
-    setTimeout(() => this.addedSize.set(null), 1600);
+    // A second add starts the time again, the first one's timer would hide its "Dodano" early.
+    clearTimeout(this.addedTimer);
+    this.addedTimer = setTimeout(() => this.addedSize.set(null), 1600);
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.addedTimer);
   }
 }

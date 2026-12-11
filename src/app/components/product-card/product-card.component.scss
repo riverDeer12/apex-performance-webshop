@@ -203,6 +203,12 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
+
+  &:disabled {
+    background: var(--line, #d4d9e3);
+    color: var(--muted, #5b6475);
+    cursor: not-allowed;
+  }
 }
 
 .quick-toggle {

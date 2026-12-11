@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ShopApiService } from '../../core/shop-api.service';
 import { AccountService } from '../../core/account.service';
 import { SeoService } from '../../core/seo.service';
-import { Product } from '../../core/models';
+import { Product, memberPrice } from '../../core/models';
 import { ProductCardComponent } from '../../components/product-card/product-card.component';
 import { RecentlyViewedService } from '../../core/recently-viewed.service';
 import {
@@ -88,10 +88,10 @@ export class HomeComponent {
 
   private readonly all = computed(() => this.products() ?? []);
 
-  readonly categories = computed(() => facet(this.all(), this.filter(), 'categories'));
-  readonly colors = computed(() => facet(this.all(), this.filter(), 'colors')
+  readonly categories = computed(() => facet(this.all(), this.filter(), 'categories', this.account.clientDiscount()));
+  readonly colors = computed(() => facet(this.all(), this.filter(), 'colors', this.account.clientDiscount())
     .map((x) => ({ ...x, background: swatchBackground(x.value) })));
-  readonly sizes = computed(() => facet(this.all(), this.filter(), 'sizes'));
+  readonly sizes = computed(() => facet(this.all(), this.filter(), 'sizes', this.account.clientDiscount()));
   // Sizes in letters and in numbers apart, as the size guides have them.
   readonly sizeGroups = computed(() => SizeKinds
     .map((x) => ({ ...x, values: this.sizes().filter((size) => sizeKind(size.value) === x.kind) }))
@@ -99,7 +99,7 @@ export class HomeComponent {
 
   // Keywords in their groups (material, collection ...), each group a filter of its own.
   readonly keywordGroups = computed(() => {
-    const values = facet(this.all(), this.filter(), 'keywords');
+    const values = facet(this.all(), this.filter(), 'keywords', this.account.clientDiscount());
     const picked = this.filter().keywords;
     return KeywordGroups
       .map((group) => {
@@ -117,7 +117,7 @@ export class HomeComponent {
 
   // Lowest and highest price, as the placeholders of the price range.
   readonly priceBounds = computed(() => {
-    const prices = this.all().map((x) => x.price);
+    const prices = this.all().map((x) => memberPrice(this.account.clientDiscount(), x.price));
     return prices.length ? { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) } : null;
   });
 
@@ -142,7 +142,8 @@ export class HomeComponent {
   });
 
   readonly matching = computed(() => {
-    const list = this.all().filter((product) => matches(product, this.filter()));
+    const percent = this.account.clientDiscount();
+    const list = this.all().filter((product) => matches(product, this.filter(), percent));
 
     switch (this.sort()) {
       case 'cijena-rastuce': return [...list].sort((a, b) => a.price - b.price);
@@ -319,7 +320,8 @@ export class HomeComponent {
   }
 
   private readAddress(params: ParamMap): void {
-    const list = (name: string) => (params.get(name) ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    // One parameter per value (?boja=Crna&boja=Bijela): a value can have a comma in it ("Hlače, hlačice").
+    const list = (name: string) => params.getAll(name).map((x) => x.trim()).filter(Boolean);
     this.filter.set({
       search: params.get('trazi') ?? '',
       categories: list(Params.categories),
@@ -338,13 +340,16 @@ export class HomeComponent {
 
   // The address doesn't show what the page shows now: it was changed from outside the catalog.
   private differsFromAddress(params: ParamMap): boolean {
-    return Object.entries(this.addressParams())
-      .some(([name, value]) => (params.get(name) ?? null) !== (value === null ? null : String(value)));
+    return Object.entries(this.addressParams()).some(([name, value]) => {
+      const shown = value === null ? [] : Array.isArray(value) ? value : [String(value)];
+      const address = params.getAll(name);
+      return address.length !== shown.length || address.some((x, i) => x !== shown[i]);
+    });
   }
 
-  private addressParams(): Record<string, string | number | null> {
+  private addressParams(): Record<string, string | string[] | number | null> {
     const filter = this.filter();
-    const join = (values: string[]) => (values.length ? values.join(',') : null);
+    const join = (values: string[]) => (values.length ? values : null);
 
     return {
       trazi: filter.search.trim() || null,

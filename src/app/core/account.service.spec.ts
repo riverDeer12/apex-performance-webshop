@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AccountService } from './account.service';
@@ -56,6 +56,36 @@ describe('AccountService and the login token', () => {
     expect(account.isLoggedIn()).toBeFalse();
     expect(localStorage.getItem('apex-shop-token')).toBeNull();
   });
+
+  it('tries again to load who is logged in when that failed as the site opened', fakeAsync(() => {
+    localStorage.setItem('apex-shop-token', 'token-1');
+    const account = TestBed.inject(AccountService);
+
+    http.expectOne(`${api}/shop/me`).flush({}, { status: 503, statusText: 'Unavailable' });
+    expect(account.me()).toBeNull();
+    expect(account.isLoggedIn()).toBeTrue();
+
+    tick(3000);
+    http.expectOne(`${api}/shop/me`).flush(me(true));
+    expect(account.clientDiscount()).toBe(10);
+  }));
+
+  it('loads who is logged in again on a page that needs it, after the tries at the start gave up', fakeAsync(() => {
+    localStorage.setItem('apex-shop-token', 'token-1');
+    const account = TestBed.inject(AccountService);
+    for (let i = 0; i < 3; i++) {
+      http.expectOne(`${api}/shop/me`).flush({}, { status: 0, statusText: 'Unknown Error' });
+      tick(3000);
+    }
+
+    account.ensureMe();
+    http.expectOne(`${api}/shop/me`).flush(me(false));
+    expect(account.me()?.name).toBe('Ana');
+
+    // Loaded: asking again sends nothing.
+    account.ensureMe();
+    http.expectNone(`${api}/shop/me`);
+  }));
 
   it('gives the client discount only to clients of the studio', () => {
     const account = TestBed.inject(AccountService);
