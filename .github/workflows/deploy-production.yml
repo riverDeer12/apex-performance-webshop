@@ -18,6 +18,8 @@ env:
 
 jobs:
   deploy:
+    # Only the production branch goes live, also when the workflow is run by hand from another branch.
+    if: github.ref == 'refs/heads/production'
     runs-on: [self-hosted, apex-performance-webshop]
     # This environment requires manual approval before the job runs -
     # configure a required reviewer under Settings > Environments > production
@@ -71,6 +73,9 @@ jobs:
                 $response = Invoke-WebRequest -Uri "https://${{ env.SITE_NAME }}$path" -UseBasicParsing -TimeoutSec 30
                 if ($response.StatusCode -ne 200) { throw "$path returned $($response.StatusCode)" }
               }
+              # The site must serve this build, not an older one from another folder.
+              $deployed = Invoke-RestMethod -Uri "https://${{ env.SITE_NAME }}/version.json?t=$([DateTime]::UtcNow.Ticks)" -TimeoutSec 30
+              if (-not "$($deployed.version)".StartsWith("${{ github.sha }}")) { throw "version.json shows $($deployed.version), expected ${{ github.sha }}" }
               Write-Host "Health check passed"
               exit 0
             } catch {
