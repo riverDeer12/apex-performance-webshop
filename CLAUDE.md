@@ -24,6 +24,14 @@ each one is done (don't release on your own):
 - Pushing to `production` triggers "Deploy to Production", which requires a manual approval on the
   `production` GitHub Environment before it runs (the repo owner approves it in GitHub's UI).
 
+## Branches cleanup
+
+Always delete branches that are already merged or no longer needed, locally and on GitHub, without being asked.
+Never delete `production` or `test`. Until the shop's first release `test` is ahead of `production`, so a branch
+counts as merged only if it is in `origin/production` (`git branch -r --merged origin/production`) — never delete
+anything whose commits are only on `test`. An unmerged branch only when it is clearly obsolete; if unsure, or it
+may still be in use, ask first. Report which branches were deleted.
+
 ## Required workflow for any change
 
 Never push straight to `production` without going through `test` first:
