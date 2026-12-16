@@ -24,11 +24,20 @@ each one is done (don't release on your own):
 - Pushing to `production` triggers "Deploy to Production", which requires a manual approval on the
   `production` GitHub Environment before it runs (the repo owner approves it in GitHub's UI).
 
+## Branches cleanup
+
+Always delete branches that are already merged or no longer needed, locally and on GitHub, without being asked.
+Never delete `production` or `test`. Until the shop's first release `test` is ahead of `production`, so a branch
+counts as merged only if it is in `origin/production` (`git branch -r --merged origin/production`) — never delete
+anything whose commits are only on `test`. An unmerged branch only when it is clearly obsolete; if unsure, or it
+may still be in use, ask first. Report which branches were deleted.
+
 ## Required workflow for any change
 
 Never push straight to `production` without going through `test` first:
 
-1. Make the change on `production` (the working tree).
+1. Before starting any work, `git checkout production && git pull origin production --ff-only` so the change is
+   made on the latest code (no need for the user to ask). Then make the change on `production` (the working tree).
 2. `git stash push -u` the changed files (or just the ones relevant to this change).
 3. `git checkout test && git pull origin test --ff-only`
 4. `git stash pop`
@@ -69,6 +78,7 @@ Never push straight to `production` without going through `test` first:
   is deleted on the next deploy — anything IIS needs belongs in `deploy/<env>/`.
 - The test shop must never be indexed: `deploy/test/` has `robots.txt` with `Disallow: /` and the
   `X-Robots-Tag: noindex` header; keep both. The page also shows a "TEST" banner (`environment.isTest`).
-- Payments (once added): test uses the payment provider's test keys, production the live keys. Keys go into
-  the GitHub Environment secrets of `test` / `production`, never into tracked files.
+- Payments (Stripe) and BoxNow run on the API: test uses Stripe's test keys, production the live keys, set on the
+  API servers (`Stripe:ApexPerformance:*`, `BoxNow:ApexPerformance:*`), never in tracked files. The shop itself
+  has no secrets.
 - `dist/`, `.angular/` and `node_modules/` are build output and are git-ignored — don't commit them.
