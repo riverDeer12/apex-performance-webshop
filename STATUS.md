@@ -5,10 +5,11 @@
 - **Projekt:** Apex Performance – Webshop (Angular)
 - **Klijent:** Apex Performance (obrt)
 - **Status:** U razvoju – trgovina radi samo na testu, production još pokazuje stranicu „uskoro”
-- **Verzija:** test je 31 commit ispred productiona (308564a)
-- **Zadnje ažurirano:** 2026-12-15
+- **Verzija:** test je 32 commita ispred productiona; production ima samo stranicu „uskoro”, ovaj STATUS.md i kontrolnu listu u CLAUDE.md
+- **Zadnje ažurirano:** 2026-12-16
 
 ## Zadnje isporučeno
+- 2026-12-16 (test, production) STATUS.md je i na `production` grani, isti kao na `test`
 - 2026-12-15 (test) CLAUDE.md: pravilo za brisanje merganih i nepotrebnih brancheva (`production` i `test` se nikad ne brišu)
 - 2026-12-13 (test) CLAUDE.md: prije svakog rada povući zadnje promjene s `production` (bez da korisnik traži)
 - 2026-12-11 (test) Ispravci iz pregleda koda, niži prioritet: promo kod, povratak sa Stripea, zaokruživanje popusta za članove, filtar cijene, oznaka „Rasprodano”, favoriti, vodič za veličine, pristupačnost
