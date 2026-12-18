@@ -39,9 +39,6 @@
         } @else {
           <p class="price big">{{ formatPrice(product.price) }}</p>
         }
-        @if (product.anchorPrice) {
-          <p class="anchor-price muted">{{ anchorPriceLabel(product.anchorPrice, anchorDate()) }}</p>
-        }
 
         @if (sizes().length > 0) {
           <div class="option">

@@ -5,7 +5,7 @@ describe('routes', () => {
   it('has every Croatian address the shop links to', () => {
     const paths = routes.map((x) => x.path);
     for (const path of ['', 'proizvod/:slug', 'kosarica', 'narudzba/:id', 'prijava', 'favoriti', 'moje-narudzbe',
-      'kontakt', 'cjenici', 'uvjeti-kupnje', 'povrat-i-reklamacije', 'privatnost']) {
+      'kontakt', 'uvjeti-kupnje', 'povrat-i-reklamacije', 'privatnost']) {
       expect(paths).withContext(path).toContain(path);
     }
   });

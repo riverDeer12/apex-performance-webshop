@@ -25,25 +25,9 @@ export interface Product {
     relatedProductIds?: string[] | null;
     // "women", "men" or "unisex"; null for products for everyone, like accessories.
     gender?: Gender | null;
-    // Price on the anchor date (ShopSettings.anchorPriceDate), shown next to the price; null when none.
-    anchorPrice?: number | null;
-}
-
-// Daily price list (CSV) published by the shop, kept 30 days.
-export interface PriceListFile {
-    fileName: string;
-    publishedAt: string;
-    // "Dnevna objava", "Promjena cijene" or "Ručna objava".
-    reason: string;
-    url: string;
 }
 
 export type Gender = "women" | "men" | "unisex";
-
-// "Bazna cijena (2.5.2025.): 32,00 €" next to the price, required for shops selling to consumers.
-export function anchorPriceLabel(price: number, date: string | null | undefined): string {
-    return `Bazna cijena${date ? ` (${date})` : ''}: ${formatPrice(price)}`;
-}
 
 export interface ShopSettings {
     shippingPrice: number;
@@ -51,8 +35,6 @@ export interface ShopSettings {
     boxNowPartnerId: string | null;
     // Off every product for clients of the studio logged in to the shop, 0 for none.
     clientDiscountPercent: number;
-    // Date of the anchor prices, e.g. "2.5.2025.".
-    anchorPriceDate?: string | null;
 }
 
 export interface ShopMe {

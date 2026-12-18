@@ -1,15 +1,10 @@
-import { anchorPriceLabel, clientUnitDiscount, discountLabel, formatPrice, memberPrice, variantName } from './models';
+import { clientUnitDiscount, discountLabel, formatPrice, memberPrice, variantName } from './models';
 
 describe('models', () => {
   it('names a variant by size and color, whatever it has', () => {
     expect(variantName({ size: 'M', color: 'Crna' })).toBe('M / Crna');
     expect(variantName({ size: null, color: 'Crna' })).toBe('Crna');
     expect(variantName({ size: null, color: null })).toBe('');
-  });
-
-  it('shows the anchor price with its date when there is one', () => {
-    expect(anchorPriceLabel(32, '2.5.2025.')).toBe('Bazna cijena (2.5.2025.): 32,00 €');
-    expect(anchorPriceLabel(32, null)).toBe('Bazna cijena: 32,00 €');
   });
 
   it('formats prices the Croatian way', () => {
