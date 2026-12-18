@@ -40,3 +40,6 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Impeccable design skill: engine binary it downloads
+.claude/skills/impeccable/bin/
