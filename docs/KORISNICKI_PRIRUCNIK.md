@@ -19,6 +19,7 @@ Priručnik za kupce webshopa Apex Performance i za djelatnike studija koji shop 
    - 2.11 [Prijava i Moje narudžbe](#211-prijava-i-moje-narudžbe)
    - 2.12 [Kontakt](#212-kontakt)
    - 2.13 [Pravne stranice](#213-pravne-stranice)
+   - 2.14 [Cjenici i bazna cijena](#214-cjenici-i-bazna-cijena)
 3. [Za administratore trgovine](#3-za-administratore-trgovine)
    - 3.1 [Pristup i izbornik Webshop](#31-pristup-i-izbornik-webshop)
    - 3.2 [Narudžbe i statusi](#32-narudžbe-i-statusi)
@@ -85,7 +86,7 @@ U zaglavlju se nalaze:
 | **Košarica** | Košarica; broj na ikoni je ukupni broj komada. |
 
 U podnožju su odjeljci **Dostava** i **Kontakt** (gumb **Pošalji poruku →**), poveznice
-**Opći uvjeti kupnje**, **Povrat i reklamacije**, **Privatnost i kolačići** te podaci o prodavatelju.
+**Opći uvjeti kupnje**, **Povrat i reklamacije**, **Privatnost i kolačići**, **Cjenici** te podaci o prodavatelju.
 Iznad podnožja je traka s tri informacije: **Dostava u BoxNow paketomat** (cijena dostave i iznos od kojeg je
 besplatna), **Povrat u 14 dana** i **Plaćanje karticom**.
 
@@ -470,6 +471,17 @@ Poveznice su u podnožju svake stranice:
 > prijavu, favorite i nedavno pregledane proizvode. Posjete se broje samo po stranici i danu.
 
 ---
+
+### 2.14 Cjenici i bazna cijena
+
+**Gdje:** **Cjenici** u podnožju; adresa `/cjenici`.
+
+Ispod cijene proizvoda (na kartici i na stranici proizvoda) piše **Bazna cijena (datum): iznos** kad je
+proizvod ima. Stranica **Cjenici** prikazuje cjenike zadnjih 30 dana, najnoviji (oznaka **Važeći**) prvi, s
+vremenom i razlogom objave (**Dnevna objava**, **Promjena cijene** ili **Ručna objava**). **Preuzmi CSV ↓**
+preuzima cjenik (otvara se u Excelu): naziv, šifra, marka, količina, maloprodajna cijena, najniža cijena u
+zadnjih 30 dana, bazna cijena, barkod i kategorija. Cjenik se objavljuje svaki dan do 8:00 i pri svakoj
+promjeni cijene; bazne cijene i šifre upisuju se u web aplikaciji (**Webshop → Proizvodi**, odjeljak **Cjenik**).
 
 ## 3. Za administratore trgovine
 

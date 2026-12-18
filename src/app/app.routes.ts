@@ -9,6 +9,7 @@ import { MyOrdersComponent } from './pages/my-orders/my-orders.component';
 import { LegalComponent } from './pages/legal/legal.component';
 import { FavoritesComponent } from './pages/favorites/favorites.component';
 import { ContactComponent } from './pages/contact/contact.component';
+import { PriceListsComponent } from './pages/price-lists/price-lists.component';
 import { loggedInGuard } from './core/logged-in.guard';
 
 export const routes: Routes = [
@@ -21,6 +22,7 @@ export const routes: Routes = [
   { path: 'favoriti', component: FavoritesComponent, title: 'Favoriti · Apex Performance Shop' },
   { path: 'moje-narudzbe', component: MyOrdersComponent, canActivate: [loggedInGuard] },
   { path: 'kontakt', component: ContactComponent },
+  { path: 'cjenici', component: PriceListsComponent },
   { path: 'uvjeti-kupnje', component: LegalComponent, data: { page: 'terms' } },
   { path: 'povrat-i-reklamacije', component: LegalComponent, data: { page: 'returns' } },
   { path: 'privatnost', component: LegalComponent, data: { page: 'privacy' } },

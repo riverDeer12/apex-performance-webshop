@@ -2,7 +2,7 @@ import { Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { Observable, shareReplay } from "rxjs";
 import { environment } from "../../environments/environment";
-import { CartItem, Locker, Order, Product, PromoCheck, ShopSettings } from "./models";
+import { CartItem, Locker, Order, PriceListFile, Product, PromoCheck, ShopSettings } from "./models";
 
 /**
  * Shop part of the Apex Performance API. Prices and stock always come
@@ -48,6 +48,9 @@ export class ShopApiService {
 
     getOrder = (id: string, sessionId: string) =>
         this.http.get<Order>(this.url + "/orders/" + id, { params: { sessionId } });
+
+    // Price lists of the last 30 days, newest first; each url downloads the CSV.
+    getPriceLists = () => this.http.get<PriceListFile[]>(this.url + "/price-lists");
 
     imageUrl = (imageId: string) => this.url + "/images/" + imageId;
 

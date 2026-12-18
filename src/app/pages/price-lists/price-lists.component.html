@@ -1,0 +1,40 @@
+<section class="container page">
+  <header class="page-title">
+    <p class="brand-eyebrow">APEX PERFORMANCE</p>
+    <h1>Cjenici</h1>
+    <p>Cjenik svih proizvoda objavljujemo svaki dan do 8:00 i ponovno kad se cijena promijeni. Ovdje su cjenici
+      zadnjih 30 dana, s maloprodajnom, najnižom cijenom u zadnjih 30 dana i baznom cijenom. Datoteke su u CSV
+      formatu i otvaraju se u Excelu.</p>
+  </header>
+
+  <div class="card-surface box">
+    @switch (state()) {
+      @case ('loading') {
+        <p class="muted" role="status">Učitavanje cjenika…</p>
+      }
+      @case ('error') {
+        <p role="alert">Cjenike trenutno nije moguće učitati. Pokušajte ponovno za nekoliko minuta.</p>
+      }
+      @default {
+        @if (files().length === 0) {
+          <p class="muted">Još nema objavljenih cjenika.</p>
+        } @else {
+          <ul class="files">
+            @for (file of files(); track file.fileName; let first = $first) {
+              <li>
+                <div>
+                  <span class="date">{{ file.publishedAt | date: 'd. M. yyyy. HH:mm' }}</span>
+                  @if (first) { <span class="latest">Važeći</span> }
+                  <span class="reason muted">{{ file.reason }}</span>
+                </div>
+                <a class="download" [href]="file.url" [attr.download]="file.fileName"
+                   [attr.aria-label]="'Preuzmi cjenik od ' + (file.publishedAt | date: 'd. M. yyyy. HH:mm')">
+                  Preuzmi CSV <span aria-hidden="true">↓</span></a>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </div>
+</section>

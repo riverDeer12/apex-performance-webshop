@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ShopApiService } from '../../core/shop-api.service';
 import { AccountService } from '../../core/account.service';
 import { CartService } from '../../core/cart.service';
-import { Product, clientUnitDiscount, formatPrice, variantName } from '../../core/models';
+import { Product, anchorPriceLabel, clientUnitDiscount, formatPrice, variantName } from '../../core/models';
 import { colorHexes, compareSizes, swatchBackground } from '../../core/catalog';
 import { FavoritesService } from '../../core/favorites.service';
 
@@ -86,9 +86,13 @@ export class ProductCardComponent implements OnDestroy {
   });
 
   readonly formatPrice = formatPrice;
+  readonly anchorPriceLabel = anchorPriceLabel;
+  readonly anchorDate = signal<string | null>(null);
 
   constructor(public api: ShopApiService, private account: AccountService, public favorites: FavoritesService,
               private cart: CartService) {
+    // Settings are loaded once per visit, every card shares them.
+    api.getSettings().subscribe({ next: (settings) => this.anchorDate.set(settings.anchorPriceDate ?? null) });
     // The saved color of a favorite, otherwise the first color in stock.
     effect(() => {
       const picked = this.picked()?.color;

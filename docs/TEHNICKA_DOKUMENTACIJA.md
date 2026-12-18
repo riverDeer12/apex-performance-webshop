@@ -93,7 +93,7 @@ stilovi su ručno pisani SCSS. Fontovi (Lato, Michroma) dolaze iz `node_modules/
 
 `AppComponent` sluša `NavigationEnd` i za svaku navigaciju zove `ShopApiService.countVisit(urlAfterRedirects)`.
 Prikazuje TEST traku kad je `environment.isTest`, zaglavlje (pretraga, favoriti s brojem, račun, košarica s brojem),
-`<router-outlet>`, `app-cart-drawer`, `app-service-band` i podnožje s pravnim poveznicama i poveznicom na kontakt.
+`<router-outlet>`, `app-cart-drawer`, `app-service-band` i podnožje s pravnim poveznicama, poveznicom na cjenike i poveznicom na kontakt.
 
 ### Tablica ruta (`app.routes.ts`)
 
@@ -107,6 +107,7 @@ Prikazuje TEST traku kad je `environment.isTest`, zaglavlje (pretraga, favoriti 
 | `favoriti` | `FavoritesComponent` | Favoriti |
 | `moje-narudzbe` | `MyOrdersComponent` | Samo za prijavljene (provjera u konstruktoru, ne guard) |
 | `kontakt` | `ContactComponent` | Kontakt obrazac; podržava `?narudzba=AP-...` |
+| `cjenici` | `PriceListsComponent` | Dnevni cjenici (CSV) zadnjih 30 dana iz `GET /api/shop/price-lists` |
 | `uvjeti-kupnje` | `LegalComponent` | `data: { page: 'terms' }` |
 | `povrat-i-reklamacije` | `LegalComponent` | `data: { page: 'returns' }` |
 | `privatnost` | `LegalComponent` | `data: { page: 'privacy' }` |
@@ -164,6 +165,7 @@ Filteri, sortiranje i broj prikazanih proizvoda kataloga drže se u adresi (quer
 | `MyOrdersComponent` | `/moje-narudzbe` | Narudžbe prijavljenog korisnika sa statusom, popustom i BoxNow brojem pošiljke; odjava. Neprijavljene preusmjerava na `/prijava?povratak=/moje-narudzbe`. |
 | `FavoritesComponent` | `/favoriti` | Mreža favorita s karticama proizvoda i spremljenom veličinom/bojom; proizvodi kojih više nema se preskaču. Predložak je inline. |
 | `ContactComponent` | `/kontakt` | Obrazac (ime, e-mail, broj narudžbe, poruka) sa skrivenim poljem `website` protiv spama. Prijavljenima popunjava ime i e-mail. Stanja: slanje, poslano, greška, previše pokušaja (429). |
+| `PriceListsComponent` | `/cjenici` | Popis cjenika (najnoviji je „Važeći”) s poveznicom za preuzimanje CSV-a (`url` iz API-ja). Stanja: učitavanje, greška, prazno. Bazna cijena se prikazuje na `ProductCardComponent` i `ProductComponent` (`anchorPriceLabel` u `models.ts`, datum iz `settings.anchorPriceDate`). |
 | `LegalComponent` | `/uvjeti-kupnje`, `/povrat-i-reklamacije`, `/privatnost` | Opći uvjeti, povrat (obrazac za jednostrani raskid, ispis) i privatnost. Cijene dostave dolaze iz postavki. Na testu označava tekstove kao nacrt. Datum ažuriranja je zakucan u komponenti (`updated`). |
 | `NotFoundComponent` | `**` | Poruka i povratak u shop. Predložak je inline. |
 
