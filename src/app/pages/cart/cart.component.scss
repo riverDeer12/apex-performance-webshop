@@ -151,7 +151,20 @@
   overflow: hidden;
 }
 
+// Phones only: the map comes before the summary, so the total is shown above it too.
+.mobile-total {
+  margin: 0 0 8px;
+
+  @media (min-width: 900px) {
+    display: none;
+  }
+}
+
 .summary {
+  &:focus {
+    outline: none;
+  }
+
   @media (min-width: 900px) {
     position: sticky;
     top: 88px;

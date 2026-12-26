@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, effect, signal, viewChild } from '@angular/core';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { CartService } from '../../core/cart.service';
@@ -32,7 +32,21 @@ export class CartDrawerComponent {
 
   readonly formatPrice = formatPrice;
 
+  private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  // Where the focus was before the drawer opened (the "Add to cart" button), to go back to.
+  private returnFocus: HTMLElement | null = null;
+
   constructor(public cart: CartService, public api: ShopApiService, router: Router) {
+    effect(() => {
+      if (this.cart.drawerOpen()) {
+        this.returnFocus = document.activeElement as HTMLElement | null;
+        setTimeout(() => this.closeButton()?.nativeElement.focus());
+      } else if (this.returnFocus) {
+        const target = this.returnFocus;
+        this.returnFocus = null;
+        if (target.isConnected) target.focus();
+      }
+    });
     api.getSettings().subscribe({ next: (settings) => this.settings.set(settings) });
     router.events.pipe(filter((event) => event instanceof NavigationStart)).subscribe(() => this.close());
   }

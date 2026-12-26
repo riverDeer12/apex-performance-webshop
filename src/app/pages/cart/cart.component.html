@@ -64,14 +64,15 @@
             <p class="notice error" role="alert">Dostava trenutno nije dostupna pa narudžbu nije moguće dovršiti.
               Pokušajte kasnije ili nam se <a routerLink="/kontakt">javite</a>.</p>
           } @else if (choosingLocker()) {
+            <p class="mobile-total">Ukupno <strong>{{ formatPrice(total()) }}</strong> · plaćanje je ispod karte</p>
             <p class="muted">Odaberite paketomat na karti. Kad paket stigne, BoxNow vam šalje kod za otvaranje.</p>
             <div id="boxnowmap" class="map"></div>
           }
         </div>
       </div>
 
-      <aside class="box summary">
-        <h2>Pregled</h2>
+      <aside class="box summary" id="summary" tabindex="-1" aria-labelledby="summaryTitle">
+        <h2 id="summaryTitle">Pregled</h2>
         <div class="line"><span>Proizvodi</span><span class="price">{{ formatPrice(cart.subtotal()) }}</span></div>
         @if (discount() > 0) {
           <div class="line discount">

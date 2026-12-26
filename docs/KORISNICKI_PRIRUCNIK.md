@@ -197,7 +197,11 @@ boje, stanje zalihe, gumb za košaricu, **Opis**, ključne riječi (klik filtrir
 2. Količinu promijenite gumbima **−** i **+** (najviše 20 komada iste veličine/boje).
 3. Kliknite **Dodaj u košaricu →**.
 4. S desne strane otvara se ploča **Dodano u košaricu** s ukupnim iznosom i porukom koliko još nedostaje do
-   besplatne dostave. Odaberite **Pogledaj košaricu →** ili **Nastavi kupnju**.
+   besplatne dostave. Odaberite **Pogledaj košaricu →** ili **Nastavi kupnju**. Fokus tipkovnice prelazi u
+   ploču (na gumb **Zatvori**), a nakon zatvaranja vraća se na gumb za kupnju.
+
+Ispod gumba za kupnju piše cijena dostave u BoxNow paketomat, iznos od kojeg je dostava besplatna i
+poveznica **povrat u 14 dana** (stranica Povrat i reklamacije).
 
 Kad se pomaknete ispod gumba za kupnju, na dnu ekrana pojavljuje se traka s nazivom, cijenom i gumbom
 **Dodaj** (odnosno **Odaberi** ako još niste odabrali veličinu/boju).
@@ -231,7 +235,9 @@ administrator, zatim proizvodi iz drugih kategorija sličnih boja ili oznaka (sa
 1. Kliknite srce na kartici proizvoda (**Dodaj u favorite**) ili na stranici proizvoda pokraj gumba za
    košaricu (**Spremi u favorite s odabranom veličinom i bojom**).
 2. Ponovni klik uklanja proizvod (**Ukloni iz favorita**).
-3. Popis otvorite ikonom srca u zaglavlju (stranica **Favoriti**). Kartice prikazuju i spremljeni izbor,
+3. Popis otvorite ikonom srca u zaglavlju (stranica **Favoriti**). Ako se proizvodi ne mogu učitati, piše
+   **Favoriti se ne mogu učitati** s gumbom **Pokušaj ponovno** (isto na početnoj stranici:
+   **Proizvodi se trenutno ne mogu učitati.** i **Pokušaj ponovno**). Kartice prikazuju i spremljeni izbor,
    npr. **Spremljeno: M / Crna**.
 
 Napomene:
@@ -265,6 +271,9 @@ pri otvaranju košarice i pri plaćanju, pa vrijede uvijek trenutne cijene iz sh
 **Pregled** (desno) prikazuje: **Proizvodi**, redak popusta (ako postoji), **Dostava** (iznos ili **Besplatno**),
 traku napretka do besplatne dostave (**Još X do besplatne dostave.** / **Ostvarili ste besplatnu dostavu.**)
 i **Ukupno**.
+
+Na mobitelu je karta paketomata iznad pregleda, pa iznad karte piše **Ukupno X · plaćanje je ispod karte**.
+Kad odaberete paketomat, karta se zatvara i stranica sama prelazi na pregled i plaćanje.
 
 Ako je košarica prazna, piše **Košarica je prazna.** s gumbom **Pogledaj proizvode**.
 

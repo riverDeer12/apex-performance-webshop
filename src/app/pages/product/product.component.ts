@@ -8,7 +8,7 @@ import { CartService, MaxQuantity } from '../../core/cart.service';
 import { AccountService } from '../../core/account.service';
 import { SeoService } from '../../core/seo.service';
 import { environment } from '../../../environments/environment';
-import { Product, Variant, clientUnitDiscount, formatPrice, variantName } from '../../core/models';
+import { Product, ShopSettings, Variant, clientUnitDiscount, formatPrice, variantName } from '../../core/models';
 import { FavoritesService } from '../../core/favorites.service';
 import { RecentlyViewedService } from '../../core/recently-viewed.service';
 import { SizeGuideComponent } from '../../components/size-guide/size-guide.component';
@@ -93,6 +93,8 @@ export class ProductComponent {
   readonly shareMessage = signal<string | null>(null);
 
   readonly formatPrice = formatPrice;
+  // Delivery price and free delivery, shown under the buy button.
+  readonly shopSettings = signal<ShopSettings | null>(null);
   readonly variantName = variantName;
   readonly maxQuantity = MaxQuantity;
 
@@ -100,6 +102,7 @@ export class ProductComponent {
               public account: AccountService, private seo: SeoService, public favorites: FavoritesService,
               private recentlyViewed: RecentlyViewedService) {
     api.getProducts().subscribe({ next: (products) => this.catalog.set(products) });
+    api.getSettings().subscribe({ next: (settings) => this.shopSettings.set(settings) });
 
     // switchMap: the product opened last wins, a late answer for the one before it is dropped.
     route.paramMap.pipe(

@@ -47,7 +47,10 @@
   </header>
 
   @if (failed()) {
-    <p class="notice error">Proizvodi se trenutno ne mogu učitati. Pokušajte ponovno za nekoliko minuta.</p>
+    <div class="notice error" role="alert">
+      <p>Proizvodi se trenutno ne mogu učitati.</p>
+      <button type="button" class="button secondary" (click)="loadProducts()">Pokušaj ponovno</button>
+    </div>
   } @else if (products() === null) {
     <div class="grid loading">
       @for (item of placeholders; track item) {

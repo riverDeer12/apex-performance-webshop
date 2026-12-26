@@ -18,7 +18,13 @@ import { ProductCardComponent } from '../../components/product-card/product-card
         <p>Proizvodi koje ste označili srcem, s odabranom veličinom i bojom.</p>
       </header>
 
-      @if (products() === null) {
+      @if (failed()) {
+        <div class="empty card-surface" role="alert">
+          <h2>Favoriti se ne mogu učitati</h2>
+          <p class="muted">Proizvodi se trenutno ne mogu učitati.</p>
+          <button type="button" class="button" (click)="load()">Pokušaj ponovno</button>
+        </div>
+      } @else if (products() === null) {
         <div class="grid">
           @for (item of [1, 2, 3, 4]; track item) { <div class="skeleton tile"></div> }
         </div>
@@ -57,8 +63,17 @@ export class FavoritesComponent {
       .filter((x) => !!x.product);
   });
 
-  constructor(api: ShopApiService, private favoritesService: FavoritesService, seo: SeoService) {
+  readonly failed = signal(false);
+
+  constructor(private api: ShopApiService, private favoritesService: FavoritesService, seo: SeoService) {
     seo.set({ title: 'Favoriti', path: '/favoriti', noindex: true });
-    api.getProducts().subscribe({ next: (products) => this.products.set(products), error: () => this.products.set([]) });
+    this.load();
+  }
+
+  // Again after an error: the shared request is made anew (shareReplay doesn't keep errors).
+  load(): void {
+    this.failed.set(false);
+    this.products.set(null);
+    this.api.getProducts().subscribe({ next: (products) => this.products.set(products), error: () => this.failed.set(true) });
   }
 }

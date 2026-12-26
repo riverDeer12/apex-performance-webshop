@@ -138,6 +138,17 @@
                  stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3.2A4.8 4.8 0 0 1 21 11c-2 4.6-9 9-9 9z"/></svg>
           </button>
         </div>
+        @if (shopSettings(); as shop) {
+          <p class="buy-terms muted">
+            Dostava u BoxNow paketomat
+            @if (shop.shippingPrice > 0) {
+              {{ formatPrice(shop.shippingPrice) }}@if (shop.freeShippingFrom > 0) {, besplatna od {{ formatPrice(shop.freeShippingFrom) }}}
+            } @else {
+              besplatna
+            }
+            · <a routerLink="/povrat-i-reklamacije">povrat u 14 dana</a>
+          </p>
+        }
 
 
 

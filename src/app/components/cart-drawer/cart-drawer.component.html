@@ -3,7 +3,7 @@
        [attr.aria-hidden]="!cart.drawerOpen()">
   <div class="head">
     <h2 id="drawerTitle"><span class="check" aria-hidden="true">✓</span> Dodano u košaricu</h2>
-    <button type="button" class="close" (click)="close()" aria-label="Zatvori">✕</button>
+    <button type="button" class="close" #closeButton (click)="close()" aria-label="Zatvori">✕</button>
   </div>
 
   @if (cart.lastAdded(); as item) {

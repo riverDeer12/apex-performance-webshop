@@ -299,6 +299,16 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
     });
   }
 
+  // On a phone the summary is below the map: after the locker is picked, go on to paying.
+  private showSummaryOnPhone(): void {
+    if (window.matchMedia('(min-width: 900px)').matches) return;
+    setTimeout(() => {
+      const summary = document.getElementById('summary');
+      summary?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      summary?.focus({ preventScroll: true });
+    });
+  }
+
   private loadMap(): void {
     this.mapLoaded = true;
 
@@ -314,6 +324,7 @@ export class CartComponent implements AfterViewChecked, OnDestroy {
           postalCode: selected.boxnowLockerPostalCode,
         });
         this.choosingLocker.set(false);
+        this.showSummaryOnPhone();
       }),
     };
 

@@ -203,7 +203,13 @@ export class HomeComponent {
 
     api.getSettings().subscribe({ next: (settings) => this.offeredDiscount.set(settings.clientDiscountPercent) });
 
-    api.getProducts().subscribe({
+    this.loadProducts();
+  }
+
+  // Again after an error: the shared request is made anew (shareReplay doesn't keep errors).
+  loadProducts(): void {
+    this.failed.set(false);
+    this.api.getProducts().subscribe({
       next: (products) => this.products.set(products),
       error: () => this.failed.set(true),
     });
