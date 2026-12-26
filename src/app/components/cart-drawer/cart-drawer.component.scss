@@ -31,6 +31,8 @@
   &.open {
     transform: none;
     visibility: visible;
+    // Visible at once, so the close button can take the focus; hidden only after sliding out.
+    transition: transform 0.25s ease, visibility 0s;
   }
 }
 
